@@ -248,7 +248,7 @@ function takeState(raw, p, from) {
   if (!C.newer(next, cur)) return;
   if (next.by === from) {
     const what = C.describe(cur, next, Date.now());
-    if (what) note(`${p.name} ${what}`);
+    if (what) note(`${p.name} ${what}`, what.startsWith('jumped'));
     maybeFollow(cur, next);
   }
   setRoom(next);
@@ -337,8 +337,13 @@ function fromVideo(port, m) {
       .catch((e) => console.warn('bubsparty: no chat in this full screen player', e.message));
   }
   else if (m.t === 'state' && port === activeFrame()) {
-    const rev = Math.max(m.state.rev, (party.room?.rev ?? -1) + 1);
-    setRoom({ ...m.state, rev, at: Date.now(), by: me.id, url: party.page?.url ?? '' }, true);
+    const rev = Math.max(m.state.rev, (party.room?.rev ?? -1) + 1), now = Date.now();
+    const next = { ...m.state, rev, at: now, by: me.id, url: party.page?.url ?? '' };
+    // Skips and buffering are mentioned on both sides, so you both know why the movie moved or stopped.
+    const what = peers.size ? C.describe(C.settle(party.room, now), next, now) : '';
+    if (what.startsWith('jumped')) note(`You ${what}`);
+    if (what === 'is buffering') note('You are buffering');
+    setRoom(next, true);
     if (party.away && !m.state.paused) setAway(0); // you pressed play, so you are back
     changed();
   }
@@ -473,7 +478,11 @@ function addChat(line) {
   saveParty();
   return id;
 }
-const note = (text) => addChat({ kind: 'note', text });
+// 'show' brings a hidden chat out for a moment. A bad connection does not repeat the same line.
+function note(text, show = false) {
+  const prev = party?.chat.at(-1);
+  if (prev?.kind !== 'note' || prev.text !== text) addChat({ kind: 'note', text, show });
+}
 
 function status() {
   const partner = [...peers.values()][0] ?? null;

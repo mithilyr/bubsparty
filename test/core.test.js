@@ -113,3 +113,15 @@ test('invite link', () => {
   assert.ok(I.text(code).includes(I.link(code)));
   for (const u of [`https://github.com/evil/bubsparty#pair=${code}`, `https://evil.com/#pair=${code}`, 'https://github.com/mithilyr/bubsparty', 'https://github.com/mithilyr/bubsparty#pair=x']) assert.equal(I.read(u), '');
 });
+
+test('skips and buffering are mentioned', () => {
+  const C = globalThis.BubsCore, now = 1e6, base = { paused: false, hold: '', time: 100, rate: 1, duration: 3600, item: 0, rev: 1, at: now };
+  const say = (a, b) => C.describe({ ...base, ...a }, { ...base, ...b }, now);
+  assert.equal(say({}, { time: 750 }), 'jumped to 12:30');
+  assert.equal(say({ paused: true }, { paused: true, time: 750 }), 'jumped to 12:30');
+  assert.equal(say({}, { time: 750, paused: true }), 'jumped to 12:30 and paused');
+  assert.equal(say({}, { paused: true }), 'paused at 1:40');
+  assert.equal(say({}, { paused: true, hold: 'buffer' }), 'is buffering');
+  assert.equal(say({ paused: true, hold: 'buffer' }, {}), '');
+  assert.equal(say({ paused: true, hold: 'buffer' }, { time: 750 }), 'jumped to 12:30');
+});

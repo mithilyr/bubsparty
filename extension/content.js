@@ -180,6 +180,8 @@
     publish(together && !v.paused ? { paused: true, hold: 'next' } : {});
     if (room.hold) follow(true);
   }
+  // After a skip. If my partner was buffering, the wait ends here; their player asks for a new one if it needs to.
+  const stillPaused = () => room.paused && room.hold !== 'buffer';
   const drift = () => (room.duration === C.LIVE ? 0 : pos() - C.expected(room, Date.now()));
 
   function onEvent(e) {
@@ -212,10 +214,10 @@
       clearTimeout(userSeek);
       userSeek = setTimeout(() => {
         userSeek = 0;
-        if (v?.isConnected && ctx.active && room && relate() === 'sync' && Math.abs(drift()) >= 1.5) publish({ paused: room.paused });
+        if (v?.isConnected && ctx.active && room && relate() === 'sync' && Math.abs(drift()) >= 1.5) publish({ paused: stillPaused() });
       }, SITE === 'disney' ? 600 : 250);
     } else if (e.type === 'seeked' && !userSeek) {
-      if (Math.abs(drift()) >= 1.5) publish({ paused: room.paused });
+      if (Math.abs(drift()) >= 1.5) publish({ paused: stillPaused() });
     } else if (e.type === 'ratechange' && v.playbackRate !== myRate) {
       myRate = v.playbackRate;
       if (myRate !== room.rate && myRate > 0) publish({ rate: myRate });
@@ -338,7 +340,7 @@
       if (m.t === 'ready') { readyFor = m.item; return; }
       if (m.t === 'jump') { // a time in the chat was clicked
         if (v && room && usable() && room.duration !== C.LIVE && relate() === 'sync') {
-          publish({ time: Math.min(m.time, dur() - 1), paused: room.paused });
+          publish({ time: Math.min(m.time, dur() - 1), paused: stillPaused() });
           lastSeekAt = driftSeeks = 0; follow(true);
         }
         return;

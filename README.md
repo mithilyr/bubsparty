@@ -2,6 +2,8 @@
 
 A private browser extension that lets two people watch together. Play, pause, jumps and speed stay in sync on websites with a normal web video. It adds chat, reactions, a 3-2-1 countdown, and a small camera and voice call.
 
+![A movie with the bubsparty chat beside it](images/chat.png)
+
 **Want an AI assistant to set it up for you?** Paste this into it:
 
 > Read the README at https://github.com/mithilyr/bubsparty and follow the section "Instructions for AI assistants" to install bubsparty on my computer. Do the parts you can, and guide me through the clicks one at a time.
@@ -10,11 +12,21 @@ A private browser extension that lets two people watch together. Play, pause, ju
 
 **Doing it yourself?** Go to [Install by hand](#install-by-hand).
 
+## What it looks like
+
+| Video call under the movie | Floating chat for full screen |
+|---|---|
+| ![Both cameras under the movie, chat on the right](images/call.png) | ![A see-through chat floating on the movie](images/floating.png) |
+| **Secret ratings, shown once you have both chosen** | **The hearts menu and settings** |
+| ![Hearts from both people at the top of the chat](images/ratings.png) | ![The menu with the invite buttons, and the settings page](images/menu.png) |
+
+The movie and people in these pictures are made up.
+
 ## Facts
 
 | | |
 |---|---|
-| Version | 1.10.2 (see `extension/manifest.json`) |
+| Version | 1.10.3 (see `extension/manifest.json`) |
 | Works in | Desktop Chrome, Edge, Opera, Brave and other Chromium browsers, version 116 or newer |
 | Does not work in | Firefox, Safari, phones, tablets, smart TV apps |
 | Tested in | Chromium on Windows, with simulated viewers and cameras. Not yet tested on real paid streaming sites. |
@@ -82,7 +94,7 @@ rm -rf "$tmp"
 
 A 404 error means the repository is private and this computer has no access. The person can ask their partner for access or for the zip file. If they have access and the GitHub CLI is signed in, use `gh repo clone mithilyr/bubsparty` from their home folder instead.
 
-Check the result. Both commands must print `1.10.2` or newer:
+Check the result. Both commands must print `1.10.3` or newer:
 
 ```powershell
 (Get-Content "$HOME\bubsparty\extension\manifest.json" -Raw | ConvertFrom-Json).version
@@ -108,7 +120,7 @@ Give these one at a time:
 
 ### Step 4. Check it worked
 
-- [ ] The extensions page shows a card named **bubsparty** with version 1.10.2 or newer, switched on.
+- [ ] The extensions page shows a card named **bubsparty** with version 1.10.3 or newer, switched on.
 - [ ] The card has no **Errors** button.
 - [ ] Clicking the hearts icon shows a box labelled **Your name**.
 
@@ -148,6 +160,7 @@ If neither person has a code yet, one of them types a name, presses **Make our c
 
 Small things that help:
 
+- The chat says when either of you skips, and where to. If one of you is buffering, both movies wait and the chat says who.
 - Press **brb** next to the reactions to pause for a break. Your partner sees when you are back. **I'm back** starts a countdown.
 - Near the end of a movie you each rate it with hearts, in secret. Both scores show once you have both chosen. **Rate this movie** in the hearts menu starts it earlier.
 - Your code and the invite buttons are always in the hearts menu.

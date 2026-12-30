@@ -90,20 +90,23 @@
     return out;
   }
 
-  // One line for the chat log when the other person changes something.
+  // One line for the chat log when someone changes something.
   function describe(prev, next, now) {
     if (!prev) return '';
     if (next.item !== prev.item) return 'moved to another video';
     if (next.hold === 'count' && prev.at !== next.at) return 'started a countdown';
-    if (next.hold || prev.hold) return '';
     const live = next.duration === LIVE;
+    const jumped = !live && Math.abs(expected(next, now) - expected(prev, now)) > 1.5;
+    if (next.hold === 'buffer' && prev.hold !== 'buffer') return 'is buffering';
+    if (prev.hold === 'buffer' && !next.hold && jumped) return `jumped to ${clock(next.time)}`;
+    if (next.hold || prev.hold) return '';
     if (!sameLength(prev.duration, next.duration)) return 'started a different video';
+    if (next.paused !== prev.paused && jumped) return `jumped to ${clock(next.time)} and ${next.paused ? 'paused' : 'pressed play'}`;
     if (next.paused !== prev.paused) {
       return (next.paused ? 'paused' : 'pressed play') + (live ? '' : ` at ${clock(next.time)}`);
     }
     if (next.rate !== prev.rate) return `set speed to ${next.rate}x`;
-    if (!live && Math.abs(expected(next, now) - expected(prev, now)) > 1.5) return `jumped to ${clock(next.time)}`;
-    return '';
+    return jumped ? `jumped to ${clock(next.time)}` : '';
   }
 
   // The name of the movie or show, from a browser tab title such as "Watch Dark | Netflix".

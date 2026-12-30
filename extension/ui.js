@@ -455,8 +455,9 @@
     if (!s.hasVideo) return ['Open a video here to start syncing'];
     if (s.hold?.kind === 'next') return [s.hold.mine ? `Waiting for ${name} to load this one` : 'Loading. You start together'];
     if (s.hold && s.hold.kind !== 'count') {
-      const why = s.hold.kind === 'ad' ? 'ad to finish' : 'video to load';
-      return [s.hold.mine ? `${name} is waiting for your ${why}` : `Waiting for ${name}’s ${why}. Press play to go on without them.`];
+      const ad = s.hold.kind === 'ad';
+      return [s.hold.mine ? (ad ? `${name} is waiting for your ad to finish` : `You are buffering. ${name} is waiting`)
+        : `${ad ? `Waiting for ${name}’s ad to finish` : `${name} is buffering`}. Press play to go on without them.`];
     }
     if (s.mode === 'other' && s.hold?.kind !== 'count') return [`You and ${name} have different videos open`];
     if (s.partner.inCall && !s.inCall) return [`${name} is on a video call`, 'Join'];
@@ -570,6 +571,7 @@
       fill(line, c);
       put(line, c);
       if (c.kind === 'them') showTyping(false);
+      if (!first && c.show) peek(4000);
       if (!first && c.kind === 'them') peek(Math.min(12000, 5000 + (c.gif ? 2000 : c.text.length * 50)));
       if (minimised && !first && c.kind !== 'me') {
         if (c.kind === 'them') { unread++; count.textContent = unread; count.hidden = false; pill.classList.add('new'); }
@@ -764,9 +766,10 @@
     if (asked) refuse();
   }
   function setDocked(how) {
-    if (how) tuck(false); else tuckSoon(6000);
+    if (how) tuck(false);
     held = false;
     docked = how; wrap.classList.toggle('docked', !!how);
+    if (!how) tuckSoon(6000);
     if (how) { spot ??= [host.style.right, host.style.bottom]; host.style.right = host.style.bottom = '0px'; }
     else if (spot) { [host.style.right, host.style.bottom] = spot; spot = null; keepOnScreen(); }
     log.scrollTop = log.scrollHeight;
