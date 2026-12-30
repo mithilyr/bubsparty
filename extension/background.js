@@ -240,7 +240,7 @@ chrome.runtime.onConnect.addListener(async (port) => {
     handle = attachDirect(port); early.forEach((m) => handle(m)); return;
   }
   if (!party || port.sender?.tab?.id !== party.tabId) return port.postMessage({ t: 'ctx', stop: true });
-  if (port.name === 'ui') { uis.add(port); handle = fromUi; port.postMessage(uiState()); }
+  if (port.name === 'ui') { uis.add(port); handle = fromUi; port.postMessage(uiState()); font().then((data) => port.postMessage({ t: 'font', data })).catch(() => {}); }
   else {
     frames.set(port, { area: 0, duration: 0, mode: '' });
     handle = (m) => fromVideo(port, m);
@@ -359,7 +359,7 @@ function status() {
   const elsewhere = partner?.page && C.normUrl(partner.page.url) !== mine && partner.page.at > (party?.page?.at ?? 0) + 1500;
   const r = C.settle(party?.room, Date.now());
   return {
-    direct: !!direct?.up, duck: me.duck !== false,
+    direct: !!direct?.up, duck: me.duck !== false, dock: me.dock !== false,
     name: me.name, code: me.code, inParty: !!party, joining: !!party?.joining, online,
     partner: partner && { name: partner.name, blocked: partner.blocked, inCall: !!partner.inCall },
     inCall: !!callPort,
@@ -369,6 +369,9 @@ function status() {
     page: party?.page ?? null,
   };
 }
+let fontData = null;
+const font = () => (fontData ??= fetch(chrome.runtime.getURL('fonts/jakarta.woff2')).then((r) => r.arrayBuffer())
+  .then((b) => btoa(Array.from(new Uint8Array(b), (c) => String.fromCharCode(c)).join(''))));
 const uiState = () => ({ t: 'ui', status: status(), chat: party?.chat ?? [] });
 const toUi = (m) => { for (const u of uis) u.postMessage(m); };
 function changed() {
@@ -385,6 +388,7 @@ function fromUi(m) {
     addChat({ kind: 'me', name: me.name, text }); send('chat', { text }); changed();
   } else if (m.t === 'react') send('react', { emoji: m.emoji });
   else if (m.t === 'go') { const p = [...peers.values()][0]; if (p?.page) openPartnerPage(p.page.url); }
+  else if (m.t === 'dock') { me.dock = !!m.on; saveMe(); changed(); }
   else if (m.t === 'call') openCall();
   else if (m.t === 'countdown') activeFrame()?.postMessage({ t: 'countdown' });
 }

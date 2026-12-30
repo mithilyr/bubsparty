@@ -122,8 +122,8 @@ function paint() {
   const up = peer.up;
   ui.self.hidden = !tracks.video;
   ui.them.style.visibility = up && theirs.cam ? 'visible' : 'hidden';
-  for (const [b, kind, word] of [[ui.mic, 'audio', 'Mic'], [ui.cam, 'video', 'Camera']]) {
-    b.textContent = `${word} ${tracks[kind] ? 'on' : 'off'}`;
+  for (const [b, kind, word] of [[ui.mic, 'audio', 'microphone'], [ui.cam, 'video', 'camera']]) {
+    b.title = `Turn ${word} ${tracks[kind] ? 'off' : 'on'}`;
     b.setAttribute('aria-pressed', String(!!tracks[kind]));
   }
   ui.msg.textContent = problem ? problem

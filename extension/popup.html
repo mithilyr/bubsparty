@@ -4,15 +4,22 @@
 <title>bubsparty</title>
 <link rel="stylesheet" href="popup.css">
 <body>
-<h1><img src="icons/48.png" alt="" width="28" height="28">bubsparty</h1>
+<main>
+<div class="pair" id="pairMark" aria-hidden="true">
+  <svg class="you" viewBox="0 0 24 24"><path d="M12 20.3S3.5 15.4 3.5 9.2A4.7 4.7 0 0 1 12 6.6a4.7 4.7 0 0 1 8.5 2.6c0 6.2-8.5 11.1-8.5 11.1Z"/></svg>
+  <svg class="them" viewBox="0 0 24 24"><path d="M12 20.3S3.5 15.4 3.5 9.2A4.7 4.7 0 0 1 12 6.6a4.7 4.7 0 0 1 8.5 2.6c0 6.2-8.5 11.1-8.5 11.1Z"/></svg>
+</div>
 <p id="error" role="alert" hidden></p>
 
 <section id="setup" hidden>
-  <label for="name">Your name</label>
-  <input id="name" maxlength="24" autocomplete="off">
-  <button id="create" class="main">Make our code</button>
-  <p class="or">or, if your partner sent you one</p>
+  <h1>Pair up once</h1>
+  <p class="lead">One of you makes a code, the other pastes it.</p>
+  <div class="stack">
+    <div class="field"><label for="name">Your name</label><input id="name" maxlength="24" autocomplete="off"></div>
+    <button id="create" class="main">Make our code <i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i></button>
+  </div>
   <form id="pair">
+    <p class="or">Did your partner send you one?</p>
     <label for="code">Paste the code</label>
     <input id="code" autocomplete="off" spellcheck="false" placeholder="XXXXX-XXXXX-XXXXX-XXXXX">
     <button class="second">Use this code</button>
@@ -20,24 +27,33 @@
 </section>
 
 <section id="idle" hidden>
-  <button id="start" class="main">Start on this tab</button>
-  <button id="join" class="second">Join my partner</button>
+  <h1>What are we watching?</h1>
+  <p class="lead">Open it in this tab, or go where your partner is.</p>
+  <div class="stack">
+    <button id="start" class="main">Start on this tab <i><svg viewBox="0 0 24 24"><path d="M8.5 6.2v11.6l9-5.8-9-5.8Z"/></svg></i></button>
+    <button id="join" class="second">Join my partner</button>
+  </div>
   <details id="share">
     <summary>Our code</summary>
-    <output id="ours"></output>
-    <button id="copy" class="second">Copy code</button>
-    <p>Your partner pastes this once. Anyone who has it can join you, so keep it between the two of you.</p>
-    <button id="unpair" class="link">Forget this code</button>
+    <div class="code">
+      <output id="ours"></output>
+      <button id="copy" class="second">Copy code</button>
+      <p>Your partner pastes this once. Anyone who has it can join you, so keep it between the two of you.</p>
+      <button id="unpair" class="link">Forget this code</button>
+    </div>
   </details>
 </section>
 
 <section id="party" hidden>
-  <p id="state"></p>
+  <p id="state" role="status"></p>
   <p id="watching"></p>
-  <button id="call" class="main">Video call</button>
-  <label class="check"><input id="duck" type="checkbox"> Quieter movie while your partner talks</label>
-  <button id="leave" class="second">Leave party</button>
+  <div class="stack">
+    <button id="call" class="main">Video call <i><svg viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="3"/><path d="m15.5 10.8 5-2.8v8l-5-2.8"/></svg></i></button>
+    <label class="check">Quieter movie while your partner talks <input id="duck" type="checkbox"></label>
+    <button id="leave" class="second">Leave party</button>
+  </div>
 </section>
+</main>
 <script src="popup.js"></script>
 </body>
 </html>

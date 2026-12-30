@@ -11,16 +11,17 @@
     <video id="self" autoplay playsinline muted hidden></video>
     <p id="msg" role="status"></p>
     <div id="bar" hidden>
-      <button id="mic" aria-pressed="false"></button>
-      <button id="cam" aria-pressed="false"></button>
-      <button id="float">Float</button>
-      <button id="end">End</button>
+      <button id="mic" aria-pressed="false" aria-label="Microphone"><svg viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/><path class="slash" d="m4 4 16 16"/></svg></button>
+      <button id="cam" aria-pressed="false" aria-label="Camera"><svg viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="3"/><path d="m15.5 10.8 5-2.8v8l-5-2.8"/><path class="slash" d="m4 4 16 16"/></svg></button>
+      <button id="float" aria-label="Float above the movie" title="Float above the movie"><svg viewBox="0 0 24 24"><path d="M20.5 10V7.5a2 2 0 0 0-2-2h-13a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2H9"/><rect x="12.5" y="13" width="8" height="6" rx="1.5"/></svg></button>
+      <button id="end" aria-label="End call" title="End call"><svg viewBox="0 0 24 24"><path d="M3.6 14.6c-.5-1-.4-2.200.4-3 4.400-4.100 11.600-4.100 16 0 .8.8.9 2 .4 3l-.5.9c-.3.6-1 .8-1.600.6l-2.700-1c-.5-.2-.9-.7-.9-1.300v-1.300a9.500 9.500 0 0 0-5.400 0v1.300c0 .6-.4 1.100-.9 1.300l-2.700 1c-.6.2-1.300 0-1.600-.6Z"/></svg></button>
     </div>
   </div>
 </div>
 <div id="lobby">
-  <button id="go">Start call</button>
-  <p>Your faces float in a small window on top of the movie. Headphones stop the movie from echoing.</p>
+  <h1>Watch with your faces on</h1>
+  <p>You float in a small window on top of the movie. Headphones stop it from echoing.</p>
+  <button id="go">Start call <i><svg viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="3"/><path d="m15.5 10.800 5-2.800v8l-5-2.800"/></svg></i></button>
 </div>
 <p id="away" hidden>The call is in the small floating window. Keep this window open behind the movie.</p>
 <script src="rtc.js"></script>

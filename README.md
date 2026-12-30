@@ -12,7 +12,7 @@ A private browser extension that lets two people watch together. Play, pause, ju
 
 | | |
 |---|---|
-| Version | 1.1.0 (see `extension/manifest.json`) |
+| Version | 1.3.0 (see `extension/manifest.json`) |
 | Works in | Desktop Chrome, Edge, Opera, Brave and other Chromium browsers, version 116 or newer |
 | Does not work in | Firefox, Safari, phones, tablets, smart TV apps |
 | Tested in | Chromium on Windows, with simulated viewers and cameras. Not yet tested on real paid streaming sites. |
@@ -80,7 +80,7 @@ rm -rf "$tmp"
 
 A 404 error means the repository is private and this computer has no access. The person can ask their partner for access or for the zip file. If they have access and the GitHub CLI is signed in, use `gh repo clone mithilyr/bubsparty` from their home folder instead.
 
-Check the result. Both commands must print `1.1.0` or newer:
+Check the result. Both commands must print `1.3.0` or newer:
 
 ```powershell
 (Get-Content "$HOME\bubsparty\extension\manifest.json" -Raw | ConvertFrom-Json).version
@@ -106,7 +106,7 @@ Give these one at a time:
 
 ### Step 4. Check it worked
 
-- [ ] The extensions page shows a card named **bubsparty** with version 1.1.0 or newer, switched on.
+- [ ] The extensions page shows a card named **bubsparty** with version 1.3.0 or newer, switched on.
 - [ ] The card has no **Errors** button.
 - [ ] Clicking the hearts icon shows a box labelled **Your name**.
 
@@ -123,7 +123,7 @@ If neither person has a code yet, one of them types a name, presses **Make our c
 
 1. The partner opens a video and presses **Start on this tab**.
 2. The person clicks the hearts icon and presses **Join my partner**. The same page opens.
-3. The chat panel shows a green dot and **With** followed by the partner's name.
+3. The chat panel shows two hearts touching and **With** followed by the partner's name.
 4. One of them pauses. The other video pauses too.
 5. For a call, both press the camera in the chat panel, then **Start call**, and allow the camera and microphone.
 
@@ -139,7 +139,8 @@ If neither person has a code yet, one of them types a name, presses **Make our c
 
 1. Open the movie, click the hearts icon and press **Start on this tab**. The other person presses **Join my partner**.
 2. Press **321** in the chat panel to start together after a countdown.
-3. Press the camera in the chat panel to see and hear each other. Use headphones so the movie does not echo.
+3. The chat sits beside the movie. In full screen it becomes a small bubble on top. Use the panel button in the chat header to switch between docked and floating. If a site cannot make room, the chat floats.
+4. Press the camera in the chat panel to see and hear each other. Use headphones so the movie does not echo.
 
 What to expect:
 
@@ -208,4 +209,4 @@ node --test test/core.test.js
 
 ## Credits
 
-How to reach the Disney+, Netflix and Apple TV+ players was learned from [KoalaSync](https://github.com/Shik3i/KoalaSync) (MIT).
+How to reach the Disney+, Netflix and Apple TV+ players was learned from [KoalaSync](https://github.com/Shik3i/KoalaSync) (MIT). The typeface is [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans) (SIL Open Font License, see `extension/fonts/OFL.txt`).

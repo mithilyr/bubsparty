@@ -8,6 +8,7 @@ function show(s) {
   $('ours').textContent = s.code;
   $('duck').checked = s.duck;
   if (document.activeElement !== $('name')) $('name').value = s.name;
+  $('pairMark').classList.toggle('on', !!s.partner);
   $('state').textContent = !s.online ? 'Connecting…'
     : s.partner ? `You and ${s.partner.name} are together`
     : 'Waiting for your partner';
