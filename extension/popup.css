@@ -7,7 +7,8 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { width: 320px; margin: 0; padding: 6px; background: var(--ink); color: var(--cream); font: 400 14px/1.5 Jakarta, system-ui, sans-serif; word-spacing: .07em; -webkit-font-smoothing: antialiased; }
+html { background: var(--ink); }
+body { width: 320px; margin: 0 auto; padding: 6px; background: var(--ink); color: var(--cream); font: 400 14px/1.5 Jakarta, system-ui, sans-serif; word-spacing: .07em; -webkit-font-smoothing: antialiased; }
 main { padding: 26px 20px 20px; border-radius: 20px; background: radial-gradient(120% 70% at 50% 0, #3a2529, var(--core) 75%); box-shadow: inset 0 0 0 1px var(--line), inset 0 1px 0 rgb(255 241 230 / .08); }
 
 /* Two hearts: apart while you wait, touching once you are together. */
@@ -43,7 +44,7 @@ button:active { transform: scale(.975); }
 .second:hover { background: #3d2e33; }
 .link { background: none; min-height: 32px; margin-top: 4px; font-size: 13px; font-weight: 500; color: var(--soft); }
 .link:hover { color: var(--cream); }
-.stack { display: grid; gap: 8px; margin-top: 22px; }
+.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 22px; }
 .or { margin: 20px 0 14px; padding-top: 18px; color: var(--soft); text-align: center; background: linear-gradient(var(--line), var(--line)) top / 100% 1px no-repeat; }
 form .second { margin-top: 8px; }
 .stack .field { margin-bottom: 6px; }
@@ -65,3 +66,16 @@ output { display: block; margin-bottom: 12px; font: 500 13px/1.4 "Cascadia Mono"
 .check input:checked::before { transform: translateX(16px); }
 .check input:focus-visible { outline: 2px solid var(--peach); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
+#resume span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+dl { display: grid; grid-template-columns: 1fr auto; gap: 9px 12px; margin: 2px 2px 14px; font-size: 13px; }
+dd { margin: 0; font-weight: 600; color: var(--peach); }
+nav { display: flex; justify-content: center; gap: 6px; margin-top: 14px; }
+nav .link { width: auto; min-height: 34px; margin: 0; padding: 0 10px; gap: 6px; }
+nav svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+#invite { margin-top: 20px; padding-top: 16px; background: linear-gradient(var(--line), var(--line)) top / 100% 1px no-repeat; text-align: center; }
+.small { margin: 0 0 4px; font-size: 13px; font-weight: 500; color: var(--soft); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.two button { padding: 0 10px; }
+.hint { margin: 12px 0 0; font-size: 12.5px; color: var(--soft); text-wrap: balance; }
+.top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.top .small, .top .link { margin: 0; padding: 0; width: auto; min-height: 0; }

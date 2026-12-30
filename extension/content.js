@@ -183,7 +183,7 @@
   const drift = () => (room.duration === C.LIVE ? 0 : pos() - C.expected(room, Date.now()));
 
   function onEvent(e) {
-    if (e.type === 'loadedmetadata') { reloaded = true; loadedAt = Date.now(); swapAt = 0; return unsettle(); }
+    if (e.type === 'loadedmetadata') { reloaded = true; loadedAt = Date.now(); swapAt = pausedSeeks = 0; return unsettle(); }
     if (e.type === 'volumechange') { if (loud !== null && Math.abs(v.volume - setTo) > 0.01) { clearInterval(ramp); loud = null; } return; } // you changed it, yours wins
     // Disney's clock trails a seek by a moment, so time is compared as well.
     const ours = e.type.startsWith('seek') && mySeek !== null
@@ -336,6 +336,17 @@
     port.onMessage.addListener((m) => {
       if (m.t === 'duck') return duck(m.on);
       if (m.t === 'ready') { readyFor = m.item; return; }
+      if (m.t === 'jump') { // a time in the chat was clicked
+        if (v && room && usable() && room.duration !== C.LIVE && relate() === 'sync') {
+          publish({ time: Math.min(m.time, dur() - 1), paused: room.paused });
+          lastSeekAt = driftSeeks = 0; follow(true);
+        }
+        return;
+      }
+      if (m.t === 'pause') { // brb
+        if (v && room && usable() && relate() === 'sync' && (!room.paused || room.hold)) { awaiting = 0; publish({ paused: true }); follow(true); }
+        return;
+      }
       if (m.t === 'countdown') {
         if (v && room && usable() && relate() === 'sync') { awaiting = 0; publish({ paused: true, hold: 'count' }); startLater(); follow(true); }
         return;
@@ -358,6 +369,9 @@
     });
     port.onDisconnect.addListener(() => { void chrome.runtime.lastError; port = null; });
   }
+
+  // A player inside another site's frame needs the chat inside that frame while it is full screen.
+  document.addEventListener('fullscreenchange', () => { if (window !== top && document.fullscreenElement) post({ t: 'full' }); });
 
   connect();
   timer = setInterval(tick, TICK);

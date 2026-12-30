@@ -76,6 +76,20 @@
     return s >= 3600 ? `${Math.floor(s / 3600)}:${mm.padStart(2, '0')}:${ss}` : `${mm}:${ss}`;
   }
 
+  // Splits a message so that times such as 12:34 or 1:02:03 can be clicked.
+  function splitTimes(text) {
+    const out = [];
+    let from = 0;
+    for (const m of text.matchAll(/(?<![\d:.])(?:(\d{1,2}):)?(\d{1,2}):([0-5]\d)(?![\d:])/g)) {
+      if (m[1] && m[2] > 59) continue;
+      if (m.index > from) out.push({ text: text.slice(from, m.index) });
+      out.push({ text: m[0], time: (m[1] ?? 0) * 3600 + m[2] * 60 + +m[3] });
+      from = m.index + m[0].length;
+    }
+    if (from < text.length) out.push({ text: text.slice(from) });
+    return out;
+  }
+
   // One line for the chat log when the other person changes something.
   function describe(prev, next, now) {
     if (!prev) return '';
@@ -92,6 +106,19 @@
     return '';
   }
 
+  // The name of the movie or show, from a browser tab title such as "Watch Dark | Netflix".
+  function showTitle(title, url) {
+    const plain = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+    let sites = [];
+    try { sites = new URL(url).hostname.split('.').map(plain).filter((s) => s.length > 2); } catch { /* no address */ }
+    const episode = /[\s,:–-]*\b(season \d+|episode \d+|ep\.? ?\d+|s\d{1,2} ?:? ?e\d{1,3})\b.*$/i;
+    const parts = String(title).replace(/^\(\d+\)\s*/, '').split(/\s+[|–—·•-]\s+|\s*\|\s*/)
+      .filter((s) => s && !sites.includes(plain(s)))
+      .map((s) => s.replace(/^\W*(watch|stream)\s+/i, '').replace(episode, '')
+        .replace(/\s+(full movie|online free|free online|watch online|online|official (trailer|clip)).*$/i, '').replace(/\s*\((19|20)\d\d\)$/, '').trim());
+    return (parts.find(Boolean) ?? '').slice(0, 60);
+  }
+
   // Never trust the shape of what comes over the wire.
   function cleanState(s) {
     if (!s || typeof s !== 'object') return null;
@@ -106,5 +133,15 @@
     };
   }
 
-  globalThis.BubsCore = { LIVE, COUNT_MS, EPISODE, settle, sameItem, sameSite, normUrl, isWebUrl, duration, sameLength, expected, relate, newer, clock, describe, cleanState };
+  // GIFs load straight from KLIPY, so no other address is ever accepted from a partner.
+  function cleanGif(g) {
+    try {
+      const u = new URL(g.url);
+      if (u.protocol !== 'https:' || !/(^|\.)klipy\.com$/.test(u.hostname) || g.url.length > 1000) return null;
+      const size = (v) => (v > 0 && v < 4000 ? Math.round(v) : 200);
+      return { url: u.href, w: size(g.w), h: size(g.h), title: String(g.title || 'GIF').slice(0, 120) };
+    } catch { return null; }
+  }
+
+  globalThis.BubsCore = { LIVE, COUNT_MS, EPISODE, settle, sameItem, sameSite, normUrl, isWebUrl, duration, sameLength, expected, relate, newer, clock, describe, cleanState, cleanGif, showTitle, splitTimes };
 })();

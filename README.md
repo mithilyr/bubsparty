@@ -1,10 +1,12 @@
 # bubsparty
 
-A private browser extension that lets two people watch together. Play, pause, jumps and speed stay in sync on websites with a normal web video. It adds chat, reactions, a 3-2-1 countdown, and a small floating camera and voice call.
+A private browser extension that lets two people watch together. Play, pause, jumps and speed stay in sync on websites with a normal web video. It adds chat, reactions, a 3-2-1 countdown, and a small camera and voice call.
 
 **Want an AI assistant to set it up for you?** Paste this into it:
 
 > Read the README at https://github.com/mithilyr/bubsparty and follow the section "Instructions for AI assistants" to install bubsparty on my computer. Do the parts you can, and guide me through the clicks one at a time.
+
+**Got an invite link from your partner?** Install bubsparty first, then open the link again. The code is filled in for you.
 
 **Doing it yourself?** Go to [Install by hand](#install-by-hand).
 
@@ -12,12 +14,12 @@ A private browser extension that lets two people watch together. Play, pause, ju
 
 | | |
 |---|---|
-| Version | 1.3.0 (see `extension/manifest.json`) |
+| Version | 1.10.2 (see `extension/manifest.json`) |
 | Works in | Desktop Chrome, Edge, Opera, Brave and other Chromium browsers, version 116 or newer |
 | Does not work in | Firefox, Safari, phones, tablets, smart TV apps |
 | Tested in | Chromium on Windows, with simulated viewers and cameras. Not yet tested on real paid streaming sites. |
 | Folder to load | `extension` (the one that contains `manifest.json`) |
-| Build step | None. No Node, npm, Python, server, account or API key is needed. |
+| Build step | None. No Node, npm, Python, server, account or API key is needed. GIF search is optional and needs one free key. |
 | Both people need | The same version of bubsparty, and their own login for paid sites |
 
 ## Instructions for AI assistants
@@ -27,7 +29,7 @@ You are helping someone who may not be technical install this extension. Their p
 ### Rules
 
 1. Give the person one step at a time, and wait for them to confirm it before the next.
-2. Never ask for the pairing code, passwords or streaming logins in chat. The person pastes the code into the extension themselves. Anyone with the code can join their party.
+2. Never ask for the pairing code, the invite link (it contains the code), passwords or streaming logins in chat. The person pastes the code into the extension themselves. Anyone with the code can join their party.
 3. Do not press **Make our code** if the partner already has a code. Two different codes will never connect.
 4. Do not turn off antivirus, browser protection or company policies to make this work. If something blocks it, say so and stop.
 5. Do not press **Remove** on the bubsparty card, or move its folder. Either one loses the saved code.
@@ -80,7 +82,7 @@ rm -rf "$tmp"
 
 A 404 error means the repository is private and this computer has no access. The person can ask their partner for access or for the zip file. If they have access and the GitHub CLI is signed in, use `gh repo clone mithilyr/bubsparty` from their home folder instead.
 
-Check the result. Both commands must print `1.3.0` or newer:
+Check the result. Both commands must print `1.10.2` or newer:
 
 ```powershell
 (Get-Content "$HOME\bubsparty\extension\manifest.json" -Raw | ConvertFrom-Json).version
@@ -106,15 +108,15 @@ Give these one at a time:
 
 ### Step 4. Check it worked
 
-- [ ] The extensions page shows a card named **bubsparty** with version 1.3.0 or newer, switched on.
+- [ ] The extensions page shows a card named **bubsparty** with version 1.10.2 or newer, switched on.
 - [ ] The card has no **Errors** button.
 - [ ] Clicking the hearts icon shows a box labelled **Your name**.
 
 ### Step 5. Pair with their partner (once)
 
-1. Ask their partner to click their hearts icon, open **Our code** and press **Copy code**, then send it privately.
-2. Click the hearts icon and type your name.
-3. Paste the code under **Paste the code** and press **Use this code**.
+1. Ask their partner to click their hearts icon and press **WhatsApp** or **Copy invite**, then send it privately.
+2. Open the link in the invite, in the browser that has bubsparty. A bubsparty page opens with the code filled in.
+3. Type your name and press **Use this code**. If the page does not open, click the hearts icon and paste the code there.
 4. The box now shows **Start on this tab** and **Join my partner**. Pairing is done.
 
 If neither person has a code yet, one of them types a name, presses **Make our code** and sends it to the other.
@@ -123,7 +125,7 @@ If neither person has a code yet, one of them types a name, presses **Make our c
 
 1. The partner opens a video and presses **Start on this tab**.
 2. The person clicks the hearts icon and presses **Join my partner**. The same page opens.
-3. The chat panel shows two hearts touching and **With** followed by the partner's name.
+3. The chat panel shows two hearts touching and the partner's name.
 4. One of them pauses. The other video pauses too.
 5. For a call, both press the camera in the chat panel, then **Start call**, and allow the camera and microphone.
 
@@ -139,14 +141,35 @@ If neither person has a code yet, one of them types a name, presses **Make our c
 
 1. Open the movie, click the hearts icon and press **Start on this tab**. The other person presses **Join my partner**.
 2. Press **321** in the chat panel to start together after a countdown.
-3. The chat sits beside the movie. In full screen it becomes a small bubble on top. Use the panel button in the chat header to switch between docked and floating. If a site cannot make room, the chat floats.
-4. Press the camera in the chat panel to see and hear each other. Use headphones so the movie does not echo.
+3. The chat sits to the right of the movie. The whole video shrinks to fit and sits in the middle of the space on the left. During a call it moves up to make room for the cameras. The floating chat is see-through and slides off to the right once you had time to read it. It comes back when your partner writes, or when your mouse touches the right edge of the window. Full screen always starts with the chat hidden like this. Use the panel button in the chat header to switch between docked and floating, in a window or in full screen. If a site cannot make room, the chat floats.
+4. Press the camera in the chat panel to see and hear each other. The first time, a small window opens: press **Start call** and allow the camera and microphone. That window minimises itself; leave it open, because closing it ends that call. Later calls start without a window. The cameras appear under the movie with the call buttons, 321 and reactions between them, or with the chat when there is no empty space there. Use headphones so the movie does not echo.
+5. Press **GIF** next to the message box to send a GIF from what you are watching. The title comes from the page, and you can change it. **All GIFs** searches without the title. See [GIF search](#gif-search-optional) to turn it on.
+6. To go on another day, one of you clicks the hearts icon and presses **Resume**. The movie opens paused where you stopped. The other presses **Join my partner**.
+
+Small things that help:
+
+- Press **brb** next to the reactions to pause for a break. Your partner sees when you are back. **I'm back** starts a countdown.
+- Near the end of a movie you each rate it with hearts, in secret. Both scores show once you have both chosen. **Rate this movie** in the hearts menu starts it earlier.
+- Your code and the invite buttons are always in the hearts menu.
+- Click the small floating cameras to put them and the chat back beside the movie.
+- Type a time such as `12:34` in the chat. Clicking it jumps both videos there.
+- Dots show that your partner is typing. **Seen** shows under your last message once it was on their screen.
+- Shortcuts: `Alt+C` chat, `Alt+G` GIFs, `Alt+M` microphone. Open **Settings** to see or change them.
+- Press the **i** in the chat for a short guide. **Settings**, there or in the hearts menu, has your name, picture, message times, shortcuts and the GIF key.
+
+### GIF search (optional)
+
+GIFs come from KLIPY, which needs a free key. Only one of you needs one.
+
+1. Sign in at https://partner.klipy.com/api-keys and create a key. A test key allows 100 searches an hour.
+2. Click the hearts icon, press **Settings**, paste the key under **GIFs** and press **Save key**. Do not paste it into an AI chat.
+3. Your partner gets the key through your encrypted link the next time you are together.
 
 What to expect:
 
 - If one side is loading or gets an ad, the other side waits. Press play to skip the wait.
 - When one of you moves to the next episode, the other follows on the same site. It starts once both have it loaded, or after 20 seconds.
-- The movie gets quieter while your partner talks in a call. You can turn this off in the hearts menu.
+- The movie gets quieter while your partner talks in a call. You can turn this off in **Settings**.
 
 ## Troubleshooting
 
@@ -160,7 +183,12 @@ What to expect:
 | Stays on "Connecting…" | The network blocks the message relays. Turn off a VPN, or try other Wi-Fi or a phone hotspot. |
 | "Open the show or movie in this tab first" | Start was pressed on a new tab or a browser page. Open the video first. |
 | The partner's video does not start | The browser blocked autoplay. Click once on the video. |
-| The chat panel does not appear | Reload the movie tab. |
+| The chat panel does not appear | Move the mouse to the right edge of the window. If nothing slides out, reload the movie tab. |
+| A shortcut does nothing | Open **Settings** and look under Shortcuts. If it says "Not set", another extension uses that key. Press **Change keys** and choose one. |
+| No GIFs, or GIFs from something else | Correct the title above the GIFs, or press **All GIFs**. |
+| "KLIPY’s hourly limit is used up" | A test key allows 100 searches an hour. Wait, or request production access from KLIPY. |
+| Your partner does not see your GIFs | They have a version older than 1.7.0. Update it. |
+| Messages show in full screen, but the chat does not slide out | The site makes only the bare video full screen, and browsers block clicks on anything else then. Leave full screen to type. |
 | "Your microphone is blocked" or "Your camera is blocked" | Click the icon at the left of the call window's address bar and allow it. Also check the system's camera and microphone privacy settings. |
 | "Your two networks refuse a direct connection" | Try other Wi-Fi or a phone hotspot. A TURN server can be added at `ICE` in `extension/rtc.js`. |
 | Play, pause or jump fails on one site only | That site's player needs its own fix. Note the site and the action, and tell whoever maintains this repository. |
@@ -184,8 +212,13 @@ The browser warns that bubsparty can read and change data on all websites. It as
 - Sync, chat and call set-up messages pass through two free public relays (EMQX and HiveMQ), encrypted with a key made from your code. The relays see scrambled data and your IP addresses.
 - Once you are both in, sync and chat also use a direct encrypted link between your computers. Camera and voice always go directly. Your partner's computer can see your IP address.
 - Google and Cloudflare STUN servers help the two computers find each other.
+- If you use GIFs, KLIPY sees your searches, including the movie title, and the IP address of whoever loads a GIF. The key is stored in both your browsers.
+- The invite link has your code after a `#`. Browsers do not send that part to GitHub. **WhatsApp** hands the text to the WhatsApp app on your computer.
+- The address, title and time of the last movie are kept in your browser for **Resume**. **Forget this code** deletes them.
 - There is no bubsparty account, server or tracking. Your name and code are stored in your browser.
 - bubsparty controls the player. It never streams, records or copies the movie.
+
+The full text is in the [privacy policy](PRIVACY.md).
 
 ## For developers
 
@@ -196,10 +229,14 @@ The browser warns that bubsparty can read and change data on all websites. It as
 | `background.js` | Party state, partner tracking and tabs |
 | `content.js` | Finds the video, reports actions and follows the partner |
 | `site.js` | Netflix and Disney+ player controls |
-| `ui.js` | Chat panel, reactions and countdown |
+| `ui.js` | Chat panel, GIF menu, reactions and countdown |
 | `rtc.js`, `direct.*` | Direct link between the two computers |
-| `call.*` | Camera and voice window |
+| `call.*` | The camera and voice call. Runs in a small window the first time, then in the hidden page |
+| `cams.*` | Both cameras, shown inside the movie page |
 | `popup.*` | The hearts menu |
+| `settings.*` | The settings page |
+| `invite.js` | The invite link and text |
+| `look.js` | Profile pictures and the text of the guide |
 
 Run the tests with Node 22 or newer. They need internet, because they use the real relays:
 

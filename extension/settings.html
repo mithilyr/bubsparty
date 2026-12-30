@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>bubsparty settings</title>
+<link rel="stylesheet" href="popup.css">
+<link rel="stylesheet" href="settings.css">
+<body>
+<main>
+<p id="error" role="alert" hidden></p>
+<section>
+  <h1>You</h1>
+  <div class="you">
+    <div id="mine"></div>
+    <div class="field"><label for="name">Your name</label><input id="name" maxlength="24" autocomplete="off"></div>
+  </div>
+  <div id="faces" role="radiogroup" aria-label="Your picture"></div>
+</section>
+
+<section id="invite">
+  <h2>Our code</h2>
+  <output class="ours"></output>
+  <div class="two"><button class="whatsapp second">WhatsApp</button><button class="copy second">Copy invite</button></div>
+  <p class="hint">Send it only to your partner. Anyone who has it can join you.</p>
+</section>
+
+<section>
+  <h2>Chat</h2>
+  <label class="check">Show the time of messages <input id="times" type="checkbox"></label>
+  <label class="check">Keep the chat beside the movie <input id="dock" type="checkbox"></label>
+  <label class="check">Quieter movie while your partner talks <input id="duck" type="checkbox"></label>
+</section>
+
+<section>
+  <h2>Shortcuts</h2>
+  <dl id="keyList"></dl>
+  <button id="keyEdit" class="second">Change keys</button>
+</section>
+
+<section id="gifs">
+  <h2>GIFs</h2>
+  <form id="gifForm">
+    <label for="gifKey">KLIPY key</label>
+    <input id="gifKey" type="password" autocomplete="off" spellcheck="false">
+    <button class="second">Save key</button>
+    <p id="gifNote" class="hint"></p>
+    <button id="gifRemove" type="button" class="link">Remove key</button>
+  </form>
+</section>
+
+<section id="guide">
+  <h2>What you can do</h2>
+  <dl id="tips"></dl>
+</section>
+</main>
+<script src="look.js"></script>
+<script src="invite.js"></script>
+<script src="settings.js"></script>
+</body>
+</html>

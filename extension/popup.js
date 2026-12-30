@@ -1,12 +1,28 @@
 const $ = (id) => document.getElementById(id);
+const showCode = BubsInvite.wire($('invite'));
+// Opened from an invite link: the code is already filled in, and only waits for your click.
+let invited = decodeURIComponent(location.hash.slice(6)).toUpperCase();
+if (invited) {
+  $('code').value = invited; $('create').hidden = $('or').hidden = true;
+  $('how').textContent = 'Your partner invited you. Type your name and press the button.';
+}
+const same = (a, b) => a.replace(/\W/g, '') === b.replace(/\W/g, '');
+async function checkInvite(code) {
+  if (!invited || !code) return;
+  const other = !same(code, invited);
+  if (!other) invited = '';
+  else if (confirm('This invite has a different code from yours. Use the new one? Your old code stops working on this computer.')) await run('unpair');
+  else invited = '';
+}
 
 function show(s) {
   const paired = !!s.code;
   $('setup').hidden = paired;
   $('idle').hidden = !paired || s.inParty;
   $('party').hidden = !s.inParty;
-  $('ours').textContent = s.code;
-  $('duck').checked = s.duck;
+  showCode(s.code);
+  $('resume').hidden = !s.last;
+  if (s.last) $('resume').firstElementChild.textContent = `Resume at ${s.last.time} · ${s.last.title}`;
   if (document.activeElement !== $('name')) $('name').value = s.name;
   $('pairMark').classList.toggle('on', !!s.partner);
   $('state').textContent = !s.online ? 'Connecting…'
@@ -32,19 +48,18 @@ async function saveName() {
   return run('name', { name });
 }
 
-$('create').onclick = async () => { if (await saveName() && await run('create')) $('share').open = true; };
-$('pair').onsubmit = async (e) => { e.preventDefault(); if (await saveName()) await run('pair', { code: $('code').value }); };
+$('create').onclick = async () => { if (await saveName()) await run('create'); };
+$('pair').onsubmit = async (e) => { e.preventDefault(); if (await saveName() && await run('pair', { code: $('code').value })) invited = ''; };
 $('start').onclick = () => run('start');
 $('join').onclick = () => run('join');
+$('resume').onclick = () => run('resume');
+$('help').onclick = () => { run('settings', { at: 'guide' }); window.close(); };
+$('settings').onclick = () => { run('settings'); window.close(); };
 $('call').onclick = () => run('call');
-$('duck').onchange = () => run('duck', { on: $('duck').checked });
+$('rate').onclick = () => { run('rate'); window.close(); };
 $('leave').onclick = () => run('leave');
-$('copy').onclick = async () => {
-  await navigator.clipboard.writeText($('ours').textContent);
-  $('copy').textContent = 'Copied'; setTimeout(() => { $('copy').textContent = 'Copy code'; }, 1500);
-};
 $('unpair').onclick = async () => {
-  if (confirm('Forget this code? You both need to pair again afterwards.')) { await run('unpair'); $('share').open = false; }
+  if (confirm('Forget this code? You both need to pair again afterwards.')) await run('unpair');
 };
 chrome.runtime.onMessage.addListener((m) => { if (m.t === 'status') show(m.status); });
-run('status');
+run('status').then(async () => checkInvite((await chrome.runtime.sendMessage({ cmd: 'status' })).status.code));

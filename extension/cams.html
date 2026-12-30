@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>bubsparty cameras</title>
+<link rel="stylesheet" href="cams.css">
+<body>
+<div class="tile"><video id="them" autoplay playsinline muted></video><p id="msg" role="status"></p></div>
+<div id="deck">
+  <div id="bar">
+    <button id="mic" aria-label="Microphone"><svg viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/><path class="slash" d="m4 4 16 16"/></svg></button>
+    <button id="cam" aria-label="Camera"><svg viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="3"/><path d="m15.5 10.8 5-2.8v8l-5-2.8"/><path class="slash" d="m4 4 16 16"/></svg></button>
+    <button id="end" aria-label="End call" title="End call"><svg viewBox="0 0 24 24"><path d="M3.6 14.6c-.5-1-.4-2.200.4-3 4.400-4.100 11.600-4.100 16 0 .8.8.9 2 .4 3l-.5.9c-.3.6-1 .8-1.600.6l-2.700-1c-.5-.2-.9-.7-.9-1.300v-1.300a9.500 9.500 0 0 0-5.400 0v1.300c0 .6-.4 1.100-.9 1.300l-2.700 1c-.6.2-1.300 0-1.600-.6Z"/></svg></button>
+  </div>
+  <button id="go" class="extra" title="Start together: 3, 2, 1" aria-label="Start together with a countdown">321</button>
+  <button id="brb" class="extra" title="Pause and say you will be right back">brb</button>
+  <div id="emojis" class="extra"></div>
+</div>
+<div class="tile"><video id="self" autoplay playsinline muted></video><p id="mine"></p></div>
+<script src="cams.js"></script>
+</body>
+</html>

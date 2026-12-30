@@ -1,17 +1,20 @@
 // Camera and voice call. Media goes straight from one browser to the other (WebRTC, encrypted).
 // Set-up messages travel over the party's own encrypted link.
-// Lives in its own extension window, so one permission covers every site and the
-// call keeps going when the movie page changes.
+// Runs in an extension page, so one permission covers every site and the call keeps going when
+// the movie page changes. The first time that is a small window, because the browser has to ask
+// for the camera somewhere. After that it is a frame in the hidden page (direct.html).
+const HIDDEN = location.hash === '#hidden';
 const $ = (id) => document.getElementById(id);
 const ui = Object.fromEntries(['home', 'stage', 'them', 'voice', 'self', 'msg', 'bar', 'mic', 'cam', 'float', 'end', 'lobby', 'go', 'away'].map((k) => [k, $(k)]));
 
 // Small on purpose: a face in a corner needs little, and the movie needs the rest.
-const VIDEO = { width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 15, max: 20 } };
+const VIDEO = { width: { ideal: 424 }, height: { ideal: 240 }, frameRate: { ideal: 15, max: 20 } };
 const AUDIO = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 };
-const VIDEO_BPS = 200_000;
+const VIDEO_BPS = 250_000;
 const AUDIO_BPS = 32_000;
 let port = null, started = false, partner = 'your partner';
 let dc = null, connectedOnce = false;
+let inPage = false; // the movie page can show the cameras itself
 const tracks = { audio: null, video: null };
 let theirs = { mic: false, cam: false };
 
@@ -20,6 +23,9 @@ function connect() {
   try { port = chrome.runtime.connect({ name: 'call' }); } catch { return window.close(); } // extension was reloaded
   port.onMessage.addListener((m) => {
     if (m.stop) return hangUp();
+    if (m.toggle && started) setTrack(m.toggle, !tracks[m.toggle]);
+    if ('page' in m) inPage = m.page;
+    if (m.shown) window.documentPictureInPicture?.window?.close(); // the movie page shows us now
     if (m.partner) { partner = m.partner; paint(); }
     if (m.data && started) peer.receive(m.data);
   });
@@ -62,14 +68,15 @@ const peer = new BubsPeer({
 // The connection already measures loudness, so no extra audio processing is needed.
 const TALK_ON = 0.03, TALK_OFF = 0.015, HANG_MS = 700;
 let talking = false, lastLoud = 0;
-setInterval(() => {
+function listen() {
   const receiver = peer.up && theirs.mic && peer.pc.getReceivers().find((r) => r.track.kind === 'audio');
   const level = receiver ? receiver.getSynchronizationSources()[0]?.audioLevel ?? 0 : 0;
   const now = Date.now();
   if (level > (talking ? TALK_OFF : TALK_ON)) lastLoud = now;
   const next = now - lastLoud < HANG_MS;
   if (next !== talking) { talking = next; post({ t: 'talking', on: talking }); }
-}, 150);
+}
+setInterval(listen, 150);
 
 async function applyTracks() {
   if (!peer.pc) return;
@@ -87,7 +94,7 @@ async function applyTracks() {
 const tellState = () => { if (dc?.readyState === 'open') dc.send(JSON.stringify({ mic: !!tracks.audio, cam: !!tracks.video })); };
 
 // ---------- microphone and camera ----------
-let problem = '';
+let problem = '', denied = false;
 async function setTrack(kind, on) {
   if (!on) {
     const t = tracks[kind];
@@ -102,6 +109,7 @@ async function setTrack(kind, on) {
       tracks[kind].onended = () => { tracks[kind] = null; refresh(kind); }; // unplugged
       problem = '';
     } catch (e) {
+      denied ||= e.name === 'NotAllowedError';
       problem = e.name === 'NotAllowedError' ? `Your ${what} is blocked. Click the icon at the left of this window's address bar and allow it.`
         : e.name === 'NotFoundError' ? `No ${what} found.`
         : `Your ${what} is busy in another app. Close that app and try again.`;
@@ -132,7 +140,19 @@ function paint() {
     : !up ? (connectedOnce ? 'Reconnecting…' : 'Connecting…')
     : !theirs.cam ? `${partner}’s camera is off${theirs.mic ? '' : ' and they are muted'}`
     : '';
+  dispatchEvent(new Event('bubs'));
 }
+// What the cameras in the movie page (cams.js) may see and do.
+window.bubsCall = {
+  get live() { return started; },
+  state: () => ({
+    mic: !!tracks.audio, cam: !!tracks.video, self: ui.self.srcObject, them: ui.them.srcObject,
+    msg: ui.msg.textContent, problem, waiting: peer.up ? '' : `Waiting for ${partner}`,
+  }),
+  toggle: (kind) => setTrack(kind, !tracks[kind]),
+  end: () => hangUp(),
+  listen,
+};
 
 // A picture-in-picture window stays above everything, including a full-screen movie.
 async function floatWindow() {
@@ -153,9 +173,8 @@ function move(to, floating) {
   for (const v of [ui.them, ui.self, ui.voice]) if (v.srcObject) v.play().catch(() => {}); // moving an element pauses it
 }
 
-ui.go.onclick = async () => {
-  ui.go.disabled = true;
-  const floating = floatWindow(); // must start inside the click
+ui.go.onclick = () => { ui.go.disabled = true; begin(inPage ? null : floatWindow()); }; // floating must start inside the click
+async function begin(floating) {
   started = true;
   ui.lobby.hidden = true; ui.bar.hidden = false; paint();
   await floating;
@@ -163,15 +182,22 @@ ui.go.onclick = async () => {
   const micProblem = problem;
   await setTrack('video', true);
   problem ||= micProblem; paint();
+  if (HIDDEN && denied) return needWindow();
   post({ t: 'live' });
   peer.start();
-};
+}
+// The browser cannot ask for permission in a hidden page, so hand over to the window.
+function needWindow() { post({ t: 'window' }); hangUp(); }
+async function beginHidden() {
+  const states = await Promise.all(['camera', 'microphone'].map((name) => navigator.permissions.query({ name }).then((p) => p.state, () => '')));
+  if (states.every((s) => s === 'granted')) begin(null); else needWindow();
+}
 ui.mic.addEventListener('click', () => setTrack('audio', !tracks.audio));
 ui.cam.addEventListener('click', () => setTrack('video', !tracks.video));
 ui.float.addEventListener('click', floatWindow);
 // Let go of everything before the page unloads: Chrome can crash a page that closes
 // while live video is still inside its floating window.
-const closeWindow = async () => chrome.tabs.remove((await chrome.tabs.getCurrent()).id);
+const closeWindow = async () => HIDDEN ? frameElement?.remove() : chrome.tabs.remove((await chrome.tabs.getCurrent()).id);
 let ended = false;
 function shutdown() {
   if (ended) return;
@@ -187,3 +213,4 @@ ui.end.addEventListener('click', hangUp);
 addEventListener('beforeunload', shutdown);
 addEventListener('pagehide', shutdown);
 connect();
+if (HIDDEN) beginHidden();

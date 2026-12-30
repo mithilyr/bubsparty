@@ -1,0 +1,49 @@
+@font-face { font-family: Jakarta; src: url(fonts/jakarta.woff2); font-weight: 400 700; }
+:root { color-scheme: dark; --cream: #fff1e6; --coral: #ff6b57; --peach: #ffd9b8; --spring: cubic-bezier(.32, .72, 0, 1); }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { margin: 0; padding: 5px; display: grid; grid-template-columns: 1fr 1fr; gap: 5px; background: #171012; color: var(--cream); font: 500 14px/1.4 Jakarta, system-ui, sans-serif; word-spacing: .07em; overflow: hidden; -webkit-font-smoothing: antialiased; }
+.tile { position: relative; min-width: 0; min-height: 0; display: grid; place-items: center; border-radius: 16px; background: #21181b; box-shadow: inset 0 0 0 1px rgb(255 241 230 / .09); overflow: hidden; }
+video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; } /* whole face, never cropped */
+#self { transform: scaleX(-1); }
+p { margin: 0; padding: 0 14px; text-align: center; text-wrap: balance; color: #cdb8b4; position: relative; }
+/* Small: the buttons lie on your own picture and appear when you point at the cameras. */
+#deck { position: absolute; z-index: 1; bottom: 13px; left: 75%; transform: translateX(-50%); opacity: 0; transition: opacity .35s var(--spring); }
+body:hover #deck, #deck:focus-within, #deck.off { opacity: 1; }
+#bar { display: flex; gap: 3px; padding: 3px; border-radius: 22px; background: rgb(27 19 21 / .85); }
+.extra { display: none; }
+button { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; transition: transform .35s var(--spring), background-color .35s var(--spring); }
+button:hover { background: rgb(255 241 230 / .12); }
+button:active { transform: scale(.95); }
+:focus-visible { outline: 2px solid var(--peach); outline-offset: 2px; }
+svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.slash { opacity: 0; }
+[aria-pressed="false"], [aria-pressed="false"]:hover { background: var(--peach); color: #3a2320; }
+[aria-pressed="false"] .slash { opacity: 1; }
+#end, #end:hover { background: var(--coral); color: #2a1214; }
+@media (max-width: 320px) { .tile { cursor: pointer; } .tile::after { content: ""; position: absolute; inset: 0; border-radius: inherit; transition: box-shadow .35s var(--spring); } .tile:hover::after { box-shadow: inset 0 0 0 2px var(--peach); } }
+@media (max-height: 120px) {
+  body { font-size: 11px; }
+  p { padding: 0 8px; }
+  #deck { bottom: 9px; }
+  button { width: 28px; height: 28px; }
+  svg { width: 16px; height: 16px; }
+}
+/* Wide strip under the movie: a camera at each end and every control in between.
+   ui.js uses the same numbers to take 321 and the reactions out of the sidebar. */
+@media (min-height: 121px) and (min-aspect-ratio: 48/10) {
+  body { grid-template-columns: calc((100vh - 10px) * 16 / 9) minmax(0, 1fr) calc((100vh - 10px) * 16 / 9); }
+  #deck { position: static; transform: none; opacity: 1; display: flex; flex-flow: row wrap; align-content: center; justify-content: center; align-items: center; gap: 14px 7px; }
+  #bar { gap: 8px; padding: 0; background: none; }
+  #bar button, #go, #brb { height: 44px; background: #35282c; }
+  #bar button { width: 44px; }
+  #bar button:hover, #go:hover, #brb:hover { background: #46363b; }
+  #bar [aria-pressed="false"], #bar [aria-pressed="false"]:hover { background: var(--peach); }
+  #bar #end { background: var(--coral); } #bar #end:hover { background: #ff7e6c; }
+  #go, #brb { display: grid; width: auto; padding: 0 14px; border-radius: 22px; font: inherit; font-weight: 600; letter-spacing: .06em; }
+  #emojis { display: flex; flex: 0 0 100%; justify-content: center; gap: 4px; }
+  #emojis button { width: 46px; height: 42px; border-radius: 21px; font-size: 22px; line-height: 1; }
+  #emojis button:hover { transform: translateY(-2px) scale(1.08); } #emojis button:active { transform: scale(.88); }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

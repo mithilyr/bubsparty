@@ -1,0 +1,23 @@
+/* The settings page. Colors and controls come from popup.css. */
+body { width: auto; max-width: 440px; margin: 0 auto; }
+main { padding: 26px 24px; }
+section + section { margin-top: 26px; padding-top: 24px; background: linear-gradient(var(--line), var(--line)) top / 100% 1px no-repeat; }
+h1, h2 { margin: 0 0 14px; font-size: 18px; font-weight: 600; line-height: 1.25; letter-spacing: -.02em; text-align: left; }
+.you { display: flex; align-items: center; gap: 16px; }
+.you .field { flex: 1; }
+#mine .face { display: block; width: 72px; height: 72px; }
+#faces { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; margin-top: 18px; }
+#faces label { margin: 0; cursor: pointer; }
+#faces input { position: absolute; width: 1px; height: 1px; padding: 0; opacity: 0; }
+#faces .face { display: block; width: 100%; transition: transform .35s var(--spring), box-shadow .35s var(--spring); }
+#faces label:hover .face { transform: translateY(-2px); }
+#faces :checked + .face { box-shadow: 0 0 0 2px var(--core), 0 0 0 4px var(--peach); }
+#faces :focus-visible + .face { box-shadow: 0 0 0 2px var(--core), 0 0 0 4px var(--cream); }
+.check { margin: 0; padding: 8px 0; }
+#invite { margin-top: 26px; padding-top: 24px; }
+#keyList { margin: 0 0 16px; font-size: 13.5px; }
+#tips { display: block; margin: 0; font-size: 13.5px; }
+#tips dt { font-weight: 600; }
+#tips dd { margin: 2px 0 14px; font-weight: 400; color: var(--soft); text-wrap: pretty; }
+#tips dd:last-child { margin-bottom: 0; }
+@media (max-width: 380px) { #faces { grid-template-columns: repeat(4, 1fr); } #faces .face { width: 52px; margin: 0 auto; } }

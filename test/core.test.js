@@ -86,3 +86,30 @@ test('two links talk through the real relays', { timeout: 30000 }, async () => {
   assert.deepEqual(got, ['hi']); // once, though two relays carried it
   a.close(); b.close();
 });
+test('movie title from the tab title', () => {
+  const t = (s, u) => C.showTitle(s, u);
+  assert.equal(t('Watch Dark | Netflix Official Site', 'https://www.netflix.com/title/1'), 'Dark');
+  assert.equal(t('Netflix', 'https://www.netflix.com/watch/1'), '');
+  assert.equal(t('(3) Big Buck Bunny - YouTube', 'https://www.youtube.com/watch?v=1'), 'Big Buck Bunny');
+  assert.equal(t('The Office Season 2 Episode 3 - Peacock', 'https://www.peacocktv.com/x'), 'The Office');
+  assert.equal(t('Dark S1 E2 | Site', 'https://site.com/x'), 'Dark');
+  assert.equal(t('Blade Runner 2049 (2017)', 'https://site.com/x'), 'Blade Runner 2049');
+  assert.equal(t('Spider-Man: No Way Home', 'https://site.com/x'), 'Spider-Man: No Way Home');
+});
+test('only KLIPY GIFs are accepted', () => {
+  assert.equal(C.cleanGif({ url: 'https://static.klipy.com/a.webp', w: 10, h: 20 }).h, 20);
+  for (const url of ['http://static.klipy.com/a', 'https://evilklipy.com/a', 'https://klipy.com.evil.com/a', 'javascript:1', undefined]) assert.equal(C.cleanGif({ url }), null);
+});
+test('times in a message become links', () => {
+  const t = (s) => C.splitTimes(s).filter((p) => p.time !== undefined).map((p) => p.time);
+  assert.deepEqual(t('look at 12:34 and 1:02:03!'), [754, 3723]);
+  assert.deepEqual(t('5:75 1:99:00 12:345 a1.2:30'), []);
+  assert.equal(C.splitTimes('see 0:05 ok').map((p) => p.text).join(''), 'see 0:05 ok');
+});
+test('invite link', () => {
+  require('../extension/invite.js');
+  const I = globalThis.BubsInvite, code = L.newCode();
+  assert.equal(L.parseCode(I.read(I.link(code))), code);
+  assert.ok(I.text(code).includes(I.link(code)));
+  for (const u of [`https://github.com/evil/bubsparty#pair=${code}`, `https://evil.com/#pair=${code}`, 'https://github.com/mithilyr/bubsparty', 'https://github.com/mithilyr/bubsparty#pair=x']) assert.equal(I.read(u), '');
+});
