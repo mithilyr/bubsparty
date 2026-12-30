@@ -260,3 +260,7 @@ node --test test/core.test.js
 ## Credits
 
 How to reach the Disney+, Netflix and Apple TV+ players was learned from [KoalaSync](https://github.com/Shik3i/KoalaSync) (MIT). The typeface is [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans) (SIL Open Font License, see `extension/fonts/OFL.txt`).
+
+## License
+
+[MIT](LICENSE). The typeface in `extension/fonts` keeps its own license, the SIL Open Font License.
