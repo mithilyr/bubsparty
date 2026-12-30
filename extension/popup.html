@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>bubsparty</title>
+<link rel="stylesheet" href="popup.css">
+<body>
+<h1><img src="icons/48.png" alt="" width="28" height="28">bubsparty</h1>
+<p id="error" role="alert" hidden></p>
+
+<section id="setup" hidden>
+  <label for="name">Your name</label>
+  <input id="name" maxlength="24" autocomplete="off">
+  <button id="create" class="main">Make our code</button>
+  <p class="or">or, if your partner sent you one</p>
+  <form id="pair">
+    <label for="code">Paste the code</label>
+    <input id="code" autocomplete="off" spellcheck="false" placeholder="XXXXX-XXXXX-XXXXX-XXXXX">
+    <button class="second">Use this code</button>
+  </form>
+</section>
+
+<section id="idle" hidden>
+  <button id="start" class="main">Start on this tab</button>
+  <button id="join" class="second">Join my partner</button>
+  <details id="share">
+    <summary>Our code</summary>
+    <output id="ours"></output>
+    <button id="copy" class="second">Copy code</button>
+    <p>Your partner pastes this once. Anyone who has it can join you, so keep it between the two of you.</p>
+    <button id="unpair" class="link">Forget this code</button>
+  </details>
+</section>
+
+<section id="party" hidden>
+  <p id="state"></p>
+  <p id="watching"></p>
+  <button id="call" class="main">Video call</button>
+  <label class="check"><input id="duck" type="checkbox"> Quieter movie while your partner talks</label>
+  <button id="leave" class="second">Leave party</button>
+</section>
+<script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>bubsparty call</title>
+<link rel="stylesheet" href="call.css">
+<body>
+<div id="home">
+  <div id="stage">
+    <video id="them" autoplay playsinline muted></video>
+    <audio id="voice" autoplay></audio>
+    <video id="self" autoplay playsinline muted hidden></video>
+    <p id="msg" role="status"></p>
+    <div id="bar" hidden>
+      <button id="mic" aria-pressed="false"></button>
+      <button id="cam" aria-pressed="false"></button>
+      <button id="float">Float</button>
+      <button id="end">End</button>
+    </div>
+  </div>
+</div>
+<div id="lobby">
+  <button id="go">Start call</button>
+  <p>Your faces float in a small window on top of the movie. Headphones stop the movie from echoing.</p>
+</div>
+<p id="away" hidden>The call is in the small floating window. Keep this window open behind the movie.</p>
+<script src="rtc.js"></script>
+<script src="call.js"></script>
+</body>
+</html>
