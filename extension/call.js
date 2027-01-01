@@ -9,14 +9,15 @@ const ui = Object.fromEntries(['home', 'stage', 'them', 'voice', 'self', 'msg', 
 
 // Small on purpose: a face in a corner needs little, and the movie needs the rest.
 const VIDEO = { width: { ideal: 424 }, height: { ideal: 240 }, frameRate: { ideal: 15, max: 20 } };
-const AUDIO = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 };
+// 'all' also removes the movie from your microphone (Chrome 141 and newer). Older browsers read it as true.
+const AUDIO = { echoCancellation: { ideal: 'all' }, noiseSuppression: true, autoGainControl: true, channelCount: 1 };
 const VIDEO_BPS = 250_000;
 const AUDIO_BPS = 32_000;
 let port = null, started = false, partner = 'your partner';
 let dc = null, connectedOnce = false;
 let inPage = false; // the movie page can show the cameras itself
 const tracks = { audio: null, video: null };
-let theirs = { mic: false, cam: false };
+let theirs = { mic: false, cam: false, asking: false };
 
 // ---------- signalling ----------
 function connect() {
@@ -37,15 +38,16 @@ const post = (m) => { try { port?.postMessage(m); } catch { /* reconnecting */ }
 const peer = new BubsPeer({
   signal: (data) => post({ t: 'rtc', data }),
   open(pc) {
-    theirs = { mic: false, cam: false };
+    theirs = { mic: false, cam: false, asking: false }; flow = {};
     ui.them.srcObject = ui.voice.srcObject = null;
     dc = pc.createDataChannel('state', { negotiated: true, id: 0 });
     dc.onopen = tellState;
-    dc.onmessage = (e) => { try { const s = JSON.parse(e.data); theirs = { mic: !!s.mic, cam: !!s.cam }; paint(); } catch { /* ignore */ } };
+    dc.onmessage = (e) => { try { const s = JSON.parse(e.data); if (s.missing) return resend(s.missing); theirs = { mic: !!s.mic, cam: !!s.cam, asking: !!s.asking }; paint(); } catch { /* ignore */ } };
     pc.ontrack = (e) => {
       const out = e.track.kind === 'video' ? ui.them : ui.voice;
       out.srcObject = new MediaStream([e.track]);
       out.play().catch(() => {});
+      paint();
     };
   },
   async offer(pc) {
@@ -59,21 +61,22 @@ const peer = new BubsPeer({
   },
   change() {
     if (peer.up) connectedOnce = true;
-    if (!peer.pc) { dc = null; theirs = { mic: false, cam: false }; ui.them.srcObject = ui.voice.srcObject = null; }
+    if (!peer.pc) { dc = null; theirs = { mic: false, cam: false, asking: false }; ui.them.srcObject = ui.voice.srcObject = null; }
     paint();
   },
 });
 
 // ---------- is your partner talking? ----------
 // The connection already measures loudness, so no extra audio processing is needed.
-const TALK_ON = 0.03, TALK_OFF = 0.015, HANG_MS = 700;
-let talking = false, lastLoud = 0;
+// A cough or a bit of their movie must not move the volume, so it takes a moment to start and to stop.
+const TALK_ON = 0.04, TALK_OFF = 0.02, START_MS = 250, HANG_MS = 1800;
+let talking = false, lastLoud = 0, loudSince = 0;
 function listen() {
   const receiver = peer.up && theirs.mic && peer.pc.getReceivers().find((r) => r.track.kind === 'audio');
   const level = receiver ? receiver.getSynchronizationSources()[0]?.audioLevel ?? 0 : 0;
   const now = Date.now();
-  if (level > (talking ? TALK_OFF : TALK_ON)) lastLoud = now;
-  const next = now - lastLoud < HANG_MS;
+  if (level > (talking ? TALK_OFF : TALK_ON)) { if (now - lastLoud > 400) loudSince = now; lastLoud = now; }
+  const next = now - lastLoud < HANG_MS && (talking || lastLoud - loudSince >= START_MS);
   if (next !== talking) { talking = next; post({ t: 'talking', on: talking }); }
 }
 setInterval(listen, 150);
@@ -91,11 +94,50 @@ async function applyTracks() {
     await sender.setParameters(p).catch(() => {});
   }
 }
-const tellState = () => { if (dc?.readyState === 'open') dc.send(JSON.stringify({ mic: !!tracks.audio, cam: !!tracks.video })); };
+const tellState = () => { if (dc?.readyState === 'open') dc.send(JSON.stringify({ mic: !!tracks.audio, cam: !!tracks.video, asking })); };
 
 // ---------- microphone and camera ----------
-let problem = '', denied = false;
+let problem = '', denied = false, asking = false;
+const wanted = { audio: false, video: false }; // what you want on, even if the browser or another app refuses it now
+const FORMAT = { audio: AUDIO, video: VIDEO };
+function adopt(kind, track) {
+  tracks[kind]?.stop();
+  tracks[kind] = track;
+  if (kind === 'video') track.contentHint = 'motion';
+  track.onended = () => { if (tracks[kind] === track) { tracks[kind] = null; refresh(kind); } }; // unplugged
+}
+// Both in one question, so there is no second one to miss.
+async function openBoth() {
+  wanted.audio = wanted.video = asking = true; paint();
+  try {
+    const s = await navigator.mediaDevices.getUserMedia(FORMAT);
+    asking = false;
+    if (!started) return s.getTracks().forEach((t) => t.stop());
+    for (const t of s.getTracks()) adopt(t.kind, t);
+    await refresh('audio'); await refresh('video');
+  } catch { // one of the two is missing, busy or refused: take what is there
+    await setTrack('audio', true);
+    const micProblem = problem;
+    await setTrack('video', true);
+    asking = false; problem ||= micProblem; tellState(); paint();
+  }
+}
+// Something was busy or not allowed. Take it as soon as that changes.
+let retrying = false;
+async function retry() {
+  if (!started || asking || retrying) return;
+  retrying = true;
+  for (const [kind, name] of [['audio', 'microphone'], ['video', 'camera']]) {
+    if (!wanted[kind] || tracks[kind]) continue;
+    const state = await navigator.permissions.query({ name }).then((p) => p.state, () => '');
+    if (state === 'granted') await setTrack(kind, true); // never brings up a question by itself
+  }
+  retrying = false;
+}
+setInterval(retry, 4000);
+
 async function setTrack(kind, on) {
+  wanted[kind] = on;
   if (!on) {
     const t = tracks[kind];
     tracks[kind] = null;
@@ -104,9 +146,8 @@ async function setTrack(kind, on) {
     const what = kind === 'audio' ? 'microphone' : 'camera';
     try {
       const s = await navigator.mediaDevices.getUserMedia({ [kind]: kind === 'audio' ? AUDIO : VIDEO });
-      tracks[kind] = s.getTracks()[0];
-      if (kind === 'video') tracks.video.contentHint = 'motion';
-      tracks[kind].onended = () => { tracks[kind] = null; refresh(kind); }; // unplugged
+      if (!started) return s.getTracks().forEach((t) => t.stop());
+      adopt(kind, s.getTracks()[0]);
       problem = '';
     } catch (e) {
       denied ||= e.name === 'NotAllowedError';
@@ -122,7 +163,33 @@ async function refresh(kind) {
     ui.self.srcObject = tracks.video && new MediaStream([tracks.video]);
     if (tracks.video) ui.self.play().catch(() => {});
   }
-  await applyTracks(); tellState(); paint();
+  await applyTracks().catch((e) => console.warn('bubsparty call', e)); tellState(); paint();
+}
+
+// ---------- does it really arrive? ----------
+// Each side measures what comes in and asks again when a camera or microphone is on but nothing arrives.
+let flow = {};
+async function check() {
+  for (const v of [ui.them, ui.voice]) if (v.srcObject && v.paused) v.play().catch(() => {});
+  if (!peer.up || !peer.pc) return;
+  const now = {};
+  for (const s of (await peer.pc.getStats()).values()) if (s.type === 'inbound-rtp') now[s.kind] = s.packetsReceived ?? 0;
+  const missing = [];
+  for (const [kind, on] of [['audio', theirs.mic], ['video', theirs.cam]]) {
+    const f = flow[kind] ??= { last: 0, still: 0, asked: 0 }, arrives = (now[kind] ?? 0) > f.last;
+    f.last = now[kind] ?? 0;
+    if (arrives || !on) { f.still = 0; if (arrives) f.asked = 0; } else if (++f.still >= 2) { f.still = 0; missing.push({ kind, n: ++f.asked }); }
+  }
+  if (missing.length && dc?.readyState === 'open') dc.send(JSON.stringify({ missing }));
+}
+setInterval(() => check().catch(() => {}), 3000);
+async function resend(list) {
+  if (!Array.isArray(list)) return;
+  for (const { kind, n } of list) {
+    if (!Object.hasOwn(tracks, kind) || !tracks[kind]) continue;
+    if (n > 1 && n < 5) { tracks[kind].onended = null; tracks[kind].stop(); tracks[kind] = null; await setTrack(kind, true); } // open the device again
+    else await applyTracks().catch(() => {});
+  }
 }
 
 // ---------- screen ----------
@@ -134,10 +201,12 @@ function paint() {
     b.title = `Turn ${word} ${tracks[kind] ? 'off' : 'on'}`;
     b.setAttribute('aria-pressed', String(!!tracks[kind]));
   }
-  ui.msg.textContent = problem ? problem
+  ui.msg.textContent = problem ? `${problem} ${tracks.audio ? `${partner} can’t see you.` : tracks.video ? `${partner} can’t hear you.` : `${partner} can’t see or hear you.`}`
+    : asking ? `Allow your camera and microphone at the top of this window. ${partner} can’t see or hear you yet.`
     : !peer.remote ? `Waiting for ${partner} to join the call`
     : peer.tries > 1 && !up ? 'Your two networks refuse a direct connection. Try another Wi-Fi or a phone hotspot.'
     : !up ? (connectedOnce ? 'Reconnecting…' : 'Connecting…')
+    : theirs.asking ? `${partner} still has to allow the camera and microphone`
     : !theirs.cam ? `${partner}’s camera is off${theirs.mic ? '' : ' and they are muted'}`
     : '';
   dispatchEvent(new Event('bubs'));
@@ -178,10 +247,8 @@ async function begin(floating) {
   started = true;
   ui.lobby.hidden = true; ui.bar.hidden = false; paint();
   await floating;
-  await setTrack('audio', true);
-  const micProblem = problem;
-  await setTrack('video', true);
-  problem ||= micProblem; paint();
+  await openBoth();
+  if (ended) return;
   if (HIDDEN && denied) return needWindow();
   post({ t: 'live' });
   peer.start();

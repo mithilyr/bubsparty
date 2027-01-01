@@ -18,6 +18,8 @@ const peers = new Map();   // id -> { name, seen, page, blocked, rtt }
 const frames = new Map();  // port -> { frameId, area, duration, mode }
 const uis = new Set();
 let myBlocked = false;
+let myQuiet = false;       // my movie plays without sound until I click
+let closing = null;        // the hidden page is being closed
 let direct = null;         // { port, up } the hidden page with the direct link
 let directOpening = false;
 let follower = 0;          // timer before following to the next episode
@@ -117,6 +119,7 @@ async function openDirect() {
   if (direct || directOpening || !chrome.offscreen) return;
   directOpening = true;
   try {
+    await closing; // a page left over from the last party would never connect again
     if (!await chrome.offscreen.hasDocument()) {
       await chrome.offscreen.createDocument({ url: 'direct.html', reasons: ['WEB_RTC', 'USER_MEDIA'], justification: 'Direct connection to your partner for syncing and calls.' });
     }
@@ -126,7 +129,7 @@ async function openDirect() {
 function closeDirect() {
   direct?.port.postMessage({ stop: true });
   direct = null;
-  setTimeout(() => { if (!party) chrome.offscreen?.closeDocument().catch(() => {}); }, 400);
+  closing = new Promise((r) => setTimeout(r, 400)).then(() => chrome.offscreen?.closeDocument()).catch(() => {});
 }
 function attachDirect(port) {
   if (!party) { port.postMessage({ stop: true }); return () => {}; }
@@ -146,7 +149,7 @@ function wireState() {
   const { at, ...rest } = r;
   return { ...rest, age: Math.max(0, Date.now() - at) };
 }
-const wirePage = () => party?.page && { url: party.page.url, title: party.page.title, age: Date.now() - party.page.at };
+const wirePage = () => party?.page && { url: party.page.url, title: party.page.title, age: Date.now() - party.page.at, video: !!activeFrame() };
 
 function beat() {
   if (!party) return;
@@ -192,8 +195,10 @@ function receive(m) {
     if (typeof m.t0 === 'number') send('pong', { to: from, t0: m.t0 });
     if (m.page && C.isWebUrl(m.page.url)) {
       const title = String(m.page.title || '').slice(0, 200);
-      p.page = { url: m.page.url.slice(0, 4000), title, at: Date.now() - (Number(m.page.age) || 0) - p.rtt / 2 };
-      if (party.joining) openPartnerPage(p.page.url);
+      p.page = { url: m.page.url.slice(0, 4000), title, at: Date.now() - (Number(m.page.age) || 0) - p.rtt / 2, video: m.page.video };
+      // Joining goes to where my partner is now, even if the link is older than that.
+      if (party.joining || (party.landing && p.page.video !== false && !C.sameItem(party.page?.url ?? '', p.page.url))) openPartnerPage(p.page.url);
+      party.landing = false;
     }
     takeState(m.state, p, from);
   } else if (m.t === 'pong' && m.to === me.id && typeof m.t0 === 'number') {
@@ -248,7 +253,7 @@ function takeState(raw, p, from) {
   if (!C.newer(next, cur)) return;
   if (next.by === from) {
     const what = C.describe(cur, next, Date.now());
-    if (what) note(`${p.name} ${what}`, what.startsWith('jumped'));
+    if (what) note(`${p.name} ${what}`, /^(jumped|paused|pressed play)/.test(what));
     maybeFollow(cur, next);
   }
   setRoom(next);
@@ -330,6 +335,7 @@ function fromVideo(port, m) {
   if (!f || !party) return;
   if (m.t === 'info') { f.area = m.area; f.duration = m.duration; sendCtx(); changed(); }
   else if (m.t === 'mode') { f.mode = m.mode; changed(); }
+  else if (m.t === 'quiet') { myQuiet = m.on; changed(); }
   else if (m.t === 'blocked') { myBlocked = m.on; changed(); beat(); }
   else if (m.t === 'ready') send('ready', { item: m.item });
   else if (m.t === 'full') {
@@ -339,10 +345,9 @@ function fromVideo(port, m) {
   else if (m.t === 'state' && port === activeFrame()) {
     const rev = Math.max(m.state.rev, (party.room?.rev ?? -1) + 1), now = Date.now();
     const next = { ...m.state, rev, at: now, by: me.id, url: party.page?.url ?? '' };
-    // Skips and buffering are mentioned on both sides, so you both know why the movie moved or stopped.
+    // Mentioned on both sides, so you both know why the movie moved, stopped or went on.
     const what = peers.size ? C.describe(C.settle(party.room, now), next, now) : '';
-    if (what.startsWith('jumped')) note(`You ${what}`);
-    if (what === 'is buffering') note('You are buffering');
+    if (what) note(what === 'is buffering' ? 'You are buffering' : `You ${what}`);
     setRoom(next, true);
     if (party.away && !m.state.paused) setAway(0); // you pressed play, so you are back
     changed();
@@ -436,31 +441,59 @@ async function openPartnerPage(url, focus = true) {
   // site redirects me. Otherwise we would chase each other.
   const at = party.room && C.sameItem(party.room.url, url) ? party.room.at - 1 : Date.now();
   party.going = { at, until: Date.now() + 10000 };
-  if (party.tabId) {
-    try { await chrome.tabs.update(party.tabId, focus ? { url, active: true } : { url }); return; } catch { /* tab is gone */ }
-  }
   party.joining = false;
+  if (party.tabId) {
+    try { await chrome.tabs.update(party.tabId, focus ? { url, active: true } : { url }); party.page ??= { url, title: '', at }; saveParty(); return; } catch { /* tab is gone */ }
+  }
   const tab = await chrome.tabs.create({ url });
   party.tabId = tab.id;
   party.page = { url, title: '', at };
   saveParty(); beat();
+  // A quick page can be ready before its tab is known here. Running twice does no harm.
+  const now = await chrome.tabs.get(tab.id).catch(() => null);
+  if (now?.status === 'complete') inject([0]);
 }
+
+// Opened from an invite link, in the tab where it was clicked: join right there.
+async function landOn(tabId, url) {
+  const open = party?.tabId && party.tabId !== tabId && C.sameItem(party.page?.url ?? '', url) && await chrome.tabs.get(party.tabId).catch(() => null);
+  if (open) { // already watching this together in another tab
+    await chrome.tabs.update(open.id, { active: true });
+    return void chrome.tabs.update(tabId, { url: chrome.runtime.getURL('popup.html') });
+  }
+  if (party) await leave();
+  party = { tabId, joining: !url, landing: !!url, guest: true, room: null, page: url ? { url, title: '', at: 1 } : null, going: { at: 1, until: Date.now() + 15000 }, chat: [] };
+  saveParty();
+  await chrome.tabs.update(tabId, { url: url || chrome.runtime.getURL('popup.html') });
+  await connect();
+  changed();
+}
+const landed = new Map(); // tab -> when, because one link is noticed more than once
+async function invited(tabId, url) {
+  const found = globalThis.BubsInvite.read(url), code = found && parseCode(found.code);
+  if (!code || Date.now() - (landed.get(tabId) ?? 0) < 1500) return;
+  landed.set(tabId, Date.now());
+  const page = C.isWebUrl(found.page) ? found.page : '';
+  await ready;
+  // Your own partner's code joins at once. Any page can open a link, so a new code waits for your click.
+  if (code === me.code && me.name) return landOn(tabId, page);
+  await chrome.tabs.update(tabId, { url: `${chrome.runtime.getURL('popup.html')}#${new URLSearchParams({ pair: code, ...(page && { page }) })}` });
+}
+chrome.webNavigation.onBeforeNavigate.addListener((d) => { if (d.frameId === 0) invited(d.tabId, d.url).catch((e) => console.warn('bubsparty: invite', e.message)); });
 
 chrome.webNavigation.onCommitted.addListener(async (d) => {
   await ready;
   if (d.tabId !== party?.tabId || d.frameId !== 0) return;
   const r = party.room;
   if (r?.hold && r.hold !== 'count' && r.by === me.id) setRoom({ ...r, hold: '', at: Date.now(), rev: r.rev + 1 }, true);
-  myBlocked = false;
+  myBlocked = myQuiet = false;
 });
 chrome.webNavigation.onDOMContentLoaded.addListener(async (d) => {
   await ready;
   if (d.tabId === party?.tabId) inject([d.frameId]);
 });
 chrome.tabs.onUpdated.addListener(async (tabId, change, tab) => {
-  // An invite link. Only fills in the code: pairing needs a click, because any page can open a link.
-  const code = change.url && parseCode(globalThis.BubsInvite.read(change.url));
-  if (code) return void chrome.tabs.update(tabId, { url: chrome.runtime.getURL('popup.html') + '#pair=' + code });
+  if (change.url && globalThis.BubsInvite.read(change.url)) return void invited(tabId, change.url).catch(() => {});
   await ready;
   if (tabId !== party?.tabId || !(change.url || change.title) || !C.isWebUrl(tab.url)) return;
   const moved = C.normUrl(tab.url) !== C.normUrl(party.page?.url ?? '');
@@ -488,7 +521,9 @@ function status() {
   const partner = [...peers.values()][0] ?? null;
   const f = frames.get(activeFrame());
   const mine = C.normUrl(party?.page?.url ?? '');
-  const elsewhere = partner?.page && C.normUrl(partner.page.url) !== mine && partner.page.at > (party?.page?.at ?? 0) + 1500;
+  // Whoever has a video open is the one to go to. If both or neither do, it is whoever moved last.
+  const apart = partner?.page && C.normUrl(partner.page.url) !== mine, has = partner?.page?.video;
+  const elsewhere = apart && (has === undefined || has === !!f ? partner.page.at > (party?.page?.at ?? 0) + 1500 : has);
   const r = C.settle(party?.room, Date.now());
   return {
     direct: !!direct?.up, duck: me.duck !== false, dock: me.dock !== false,
@@ -497,7 +532,7 @@ function status() {
     partner: partner && { name: partner.name, face: partner.face, blocked: partner.blocked, inCall: !!partner.inCall },
     inCall: !!callPort, cams: !!callPort?.live,
     goTo: elsewhere ? partner.page : null,
-    hasVideo: !!f, mode: f?.mode ?? '', blocked: myBlocked,
+    hasVideo: !!f, mode: f?.mode ?? '', blocked: myBlocked, quiet: myQuiet, share: shareUrl,
     hold: r?.hold ? { kind: r.hold, mine: r.by === me.id, rev: r.rev, left: r.at + C.COUNT_MS - Date.now() } : null,
     page: party?.page ?? null, gifs: !!me.gifKey, gifTitle: gifTitle(),
     away: left(party?.away), theirAway: left(partner?.away), paused: r?.paused ?? true,
@@ -587,6 +622,18 @@ function fromUi(m, port) {
 }
 
 // ---------- popup ----------
+// The page an invite leads to: the one we are watching, or else the one in front of you.
+let shareUrl = '';
+async function findShare() {
+  let tab = null;
+  if (!party) {
+    const w = await chrome.windows.getLastFocused({ populate: true, windowTypes: ['normal'] }).catch(() => null);
+    tab = w?.tabs?.find((t) => t.active) ?? null;
+  }
+  const url = party ? party.page?.url : tab?.url;
+  shareUrl = C.isWebUrl(url) && !/^https:\/\/github\.com\/mithilyr\/bubsparty/.test(url) ? url : '';
+  return tab;
+}
 async function begin(tab, room = null) {
   if (party) await leave();
   party = { tabId: null, joining: !tab, guest: !tab, room, page: null, chat: [] };
@@ -601,7 +648,7 @@ async function leave() {
   const r = party.room;
   if (r?.hold && r.by === me.id) setRoom({ ...r, hold: '', at: Date.now(), rev: r.rev + 1 }, true);
   const old = link;
-  link = null; online = false; myBlocked = false;
+  link = null; online = false; myBlocked = myQuiet = false;
   clearInterval(beatTimer); clearTimeout(follower);
   duck(false);
   chrome.alarms.clear('wake');
@@ -618,7 +665,12 @@ async function leave() {
 }
 
 const commands = {
-  async status() {},
+  async status() { await findShare(); },
+  async share() {
+    const tab = await findShare(), share = shareUrl;
+    if (!party && share && tab) await begin(tab);
+    return { share };
+  },
   async name({ name }) { me.name = String(name).trim().slice(0, 24); await saveMe(); },
   async create() { if (!me.code) { me.code = newCode(); await saveMe(); } },
   async pair({ code }) {
@@ -640,7 +692,11 @@ const commands = {
     // Start paused at that place. The low revision lets a party that is already running win.
     await begin(tab, { paused: true, hold: '', time, rate: 1, duration, item: 0, rev: -1, by: me.id, url, at: Date.now() + 1000 });
   },
-  async join() { await begin(null); },
+  // From a bubsparty tab the movie opens in that same tab, so no stray page stays behind.
+  async join({ page }, tab) {
+    if (tab) await landOn(tab.id, C.isWebUrl(page) ? page : '');
+    else await begin(null);
+  },
   async gifkey({ key }) {
     key = String(key).trim();
     if (!key) { me.gifKey = ''; me.gifOff = true; await saveMe(); changed(); return; }
@@ -681,7 +737,7 @@ chrome.commands?.onCommand.addListener(async (name) => {
 chrome.runtime.onMessage.addListener((m, sender, reply) => {
   if (sender.tab && !sender.url?.startsWith(chrome.runtime.getURL(''))) return;
   if (!Object.hasOwn(commands, m?.cmd ?? '')) return;
-  ready.then(() => commands[m.cmd](m)).then(
+  ready.then(() => commands[m.cmd](m, sender.tab)).then(
     (r) => reply({ ...r, status: status() }),
     (e) => { console.error(e); reply({ error: 'Something failed: ' + e.message, status: status() }); },
   );

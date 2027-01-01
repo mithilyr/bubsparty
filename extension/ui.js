@@ -451,6 +451,7 @@
     if (s.goTo) return [`${name} is on “${s.goTo.title || new URL(s.goTo.url).hostname}”`, 'Go there'];
     if (!s.online) return ['Connecting…'];
     if (s.blocked) return ['Press play on the video to catch up'];
+    if (s.quiet) return ['Click the movie to turn the sound on'];
     if (!s.partner) return ['Waiting for your partner to join', 'Invite'];
     if (!s.hasVideo) return ['Open a video here to start syncing'];
     if (s.hold?.kind === 'next') return [s.hold.mine ? `Waiting for ${name} to load this one` : 'Loading. You start together'];

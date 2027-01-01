@@ -30,6 +30,7 @@
   }
 
   const GUIDE = [
+    ['Invite your partner', 'Open a movie, press the hearts icon, then WhatsApp or Copy invite. The link takes your partner straight to your movie.'],
     ['Start together', 'Press 321 for a countdown. Both movies start at the same moment.'],
     ['Need a break', 'Press brb next to the reactions. The movie pauses and your partner sees when you are back.'],
     ['Rate the movie', 'Near the end of a movie you each give hearts in secret. Both show once you have both chosen. You can also start it from the hearts menu.'],

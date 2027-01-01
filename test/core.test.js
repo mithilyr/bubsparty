@@ -109,9 +109,15 @@ test('times in a message become links', () => {
 test('invite link', () => {
   require('../extension/invite.js');
   const I = globalThis.BubsInvite, code = L.newCode();
-  assert.equal(L.parseCode(I.read(I.link(code))), code);
-  assert.ok(I.text(code).includes(I.link(code)));
-  for (const u of [`https://github.com/evil/bubsparty#pair=${code}`, `https://evil.com/#pair=${code}`, 'https://github.com/mithilyr/bubsparty', 'https://github.com/mithilyr/bubsparty#pair=x']) assert.equal(I.read(u), '');
+  assert.deepEqual(I.read(I.link(code)), { code, page: '' });
+  assert.deepEqual(I.read(I.link(code).toLowerCase()), { code, page: '' });
+  for (const page of ['https://www.youtube.com/watch?v=abc&t=5s', 'https://www.netflix.com/watch/81234567', 'https://site.tv/#/show/3', 'https://site.tv/a?b=1#c&d']) {
+    assert.ok(I.link(code, page).startsWith(page));
+    assert.deepEqual(I.read(I.link(code, page)), { code, page });
+    assert.ok(I.text(code, page).includes(I.link(code, page)));
+  }
+  for (const bad of ['https://evil.com/#pair=' + code, 'javascript:alert(1)#bubsparty=' + code, 'https://a.tv/#bubsparty=short', 'https://a.tv/', '']) assert.equal(I.read(bad), null);
+  assert.equal(I.site('https://www.youtube.com/watch?v=abc'), 'youtube.com');
 });
 
 test('skips and buffering are mentioned', () => {

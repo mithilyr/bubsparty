@@ -12,7 +12,7 @@
 <p id="error" role="alert" hidden></p>
 
 <section id="setup" hidden>
-  <h1>Pair up once</h1>
+  <h1 id="title">Pair up once</h1>
   <p class="lead" id="how">One of you makes a code, the other pastes it.</p>
   <div class="stack">
     <div class="field"><label for="name">Your name</label><input id="name" maxlength="24" autocomplete="off"></div>
@@ -20,9 +20,9 @@
   </div>
   <form id="pair">
     <p class="or" id="or">Did your partner send you one?</p>
-    <label for="code">Paste the code</label>
+    <label for="code" id="codeLabel">Paste the code</label>
     <input id="code" autocomplete="off" spellcheck="false" placeholder="XXXXX-XXXXX-XXXXX-XXXXX">
-    <button class="second">Use this code</button>
+    <button class="second" id="use">Use this code</button>
   </form>
 </section>
 
@@ -50,7 +50,7 @@
   <div class="top"><p class="small">Our code</p><button id="unpair" class="link">Forget it</button></div>
   <output class="ours"></output>
   <div class="two"><button class="whatsapp second">WhatsApp</button><button class="copy second">Copy invite</button></div>
-  <p class="hint">Anyone who has this can join you.</p>
+  <p class="hint lands"></p>
 </section>
 
 <nav>

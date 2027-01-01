@@ -24,7 +24,7 @@ let shown = '';
 function show(s) {
   if (document.activeElement !== $('name')) $('name').value = s.name;
   for (const k of ['times', 'dock', 'duck']) $(k).checked = s[k];
-  showCode(s.code);
+  showCode(s.code, s.share);
   if (shown !== s.face) { shown = s.face; $('mine').replaceChildren(L.face(s.face)); }
   for (const i of document.querySelectorAll('#faces input')) i.checked = i.value === s.face;
   $('gifKey').placeholder = s.gifs ? 'Saved' : 'Paste it here';

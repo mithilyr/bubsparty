@@ -8,7 +8,7 @@ A private browser extension that lets two people watch together. Play, pause, ju
 
 > Read the README at https://github.com/mithilyr/bubsparty and follow the section "Instructions for AI assistants" to install bubsparty on my computer. Do the parts you can, and guide me through the clicks one at a time.
 
-**Got an invite link from your partner?** Install bubsparty first, then open the link again. The code is filled in for you.
+**Got an invite link from your partner?** Install bubsparty first, then open the link again. You type your name once, press **Join** and land on the same movie. After that the link opens the movie directly.
 
 **Doing it yourself?** Go to [Install by hand](#install-by-hand).
 
@@ -26,7 +26,7 @@ The movie and people in these pictures are made up.
 
 | | |
 |---|---|
-| Version | 1.10.3 (see `extension/manifest.json`) |
+| Version | 1.11.0 (see `extension/manifest.json`) |
 | Works in | Desktop Chrome, Edge, Opera, Brave and other Chromium browsers, version 116 or newer |
 | Does not work in | Firefox, Safari, phones, tablets, smart TV apps |
 | Tested in | Chromium on Windows, with simulated viewers and cameras. Not yet tested on real paid streaming sites. |
@@ -94,7 +94,7 @@ rm -rf "$tmp"
 
 A 404 error means the repository is private and this computer has no access. The person can ask their partner for access or for the zip file. If they have access and the GitHub CLI is signed in, use `gh repo clone mithilyr/bubsparty` from their home folder instead.
 
-Check the result. Both commands must print `1.10.3` or newer:
+Check the result. Both commands must print `1.11.0` or newer:
 
 ```powershell
 (Get-Content "$HOME\bubsparty\extension\manifest.json" -Raw | ConvertFrom-Json).version
@@ -120,16 +120,16 @@ Give these one at a time:
 
 ### Step 4. Check it worked
 
-- [ ] The extensions page shows a card named **bubsparty** with version 1.10.3 or newer, switched on.
+- [ ] The extensions page shows a card named **bubsparty** with version 1.11.0 or newer, switched on.
 - [ ] The card has no **Errors** button.
 - [ ] Clicking the hearts icon shows a box labelled **Your name**.
 
 ### Step 5. Pair with their partner (once)
 
 1. Ask their partner to click their hearts icon and press **WhatsApp** or **Copy invite**, then send it privately.
-2. Open the link in the invite, in the browser that has bubsparty. A bubsparty page opens with the code filled in.
-3. Type your name and press **Use this code**. If the page does not open, click the hearts icon and paste the code there.
-4. The box now shows **Start on this tab** and **Join my partner**. Pairing is done.
+2. Open the link in the invite, in the browser that has bubsparty. The link is the address of the movie, with the code behind a `#`.
+3. The first time, a small page asks for a name. Type it and press **Join**. The movie opens in that same tab. If the page does not appear, click the hearts icon and paste the code there.
+4. Pairing is done. From now on an invite link opens the movie directly and joins.
 
 If neither person has a code yet, one of them types a name, presses **Make our code** and sends it to the other.
 
@@ -151,7 +151,7 @@ If neither person has a code yet, one of them types a name, presses **Make our c
 
 ## Everyday use
 
-1. Open the movie, click the hearts icon and press **Start on this tab**. The other person presses **Join my partner**.
+1. Open the movie, click the hearts icon and press **WhatsApp** or **Copy invite**. That starts the party, and the link takes your partner straight to your movie. Or press **Start on this tab**, and the other person presses **Join my partner**. Browsers often start your partner's movie without sound: one click on the movie turns it on.
 2. Press **321** in the chat panel to start together after a countdown.
 3. The chat sits to the right of the movie. The whole video shrinks to fit and sits in the middle of the space on the left. During a call it moves up to make room for the cameras. The floating chat is see-through and slides off to the right once you had time to read it. It comes back when your partner writes, or when your mouse touches the right edge of the window. Full screen always starts with the chat hidden like this. Use the panel button in the chat header to switch between docked and floating, in a window or in full screen. If a site cannot make room, the chat floats.
 4. Press the camera in the chat panel to see and hear each other. The first time, a small window opens: press **Start call** and allow the camera and microphone. That window minimises itself; leave it open, because closing it ends that call. Later calls start without a window. The cameras appear under the movie with the call buttons, 321 and reactions between them, or with the chat when there is no empty space there. Use headphones so the movie does not echo.
@@ -160,7 +160,7 @@ If neither person has a code yet, one of them types a name, presses **Make our c
 
 Small things that help:
 
-- The chat says when either of you skips, and where to. If one of you is buffering, both movies wait and the chat says who.
+- The chat says when either of you pauses, plays or skips, and where. If one of you is buffering, both movies wait and the chat says who.
 - Press **brb** next to the reactions to pause for a break. Your partner sees when you are back. **I'm back** starts a countdown.
 - Near the end of a movie you each rate it with hearts, in secret. Both scores show once you have both chosen. **Rate this movie** in the hearts menu starts it earlier.
 - Your code and the invite buttons are always in the hearts menu.
@@ -226,7 +226,7 @@ The browser warns that bubsparty can read and change data on all websites. It as
 - Once you are both in, sync and chat also use a direct encrypted link between your computers. Camera and voice always go directly. Your partner's computer can see your IP address.
 - Google and Cloudflare STUN servers help the two computers find each other.
 - If you use GIFs, KLIPY sees your searches, including the movie title, and the IP address of whoever loads a GIF. The key is stored in both your browsers.
-- The invite link has your code after a `#`. Browsers do not send that part to GitHub. **WhatsApp** hands the text to the WhatsApp app on your computer.
+- The invite link is the address of your page, with your code after a `#`. Browsers do not send that part to the site's server. bubsparty removes it before the page loads. In a browser without bubsparty, the site's own scripts could read it. **WhatsApp** hands the text to the WhatsApp app on your computer.
 - The address, title and time of the last movie are kept in your browser for **Resume**. **Forget this code** deletes them.
 - There is no bubsparty account, server or tracking. Your name and code are stored in your browser.
 - bubsparty controls the player. It never streams, records or copies the movie.

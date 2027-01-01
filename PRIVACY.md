@@ -31,14 +31,14 @@ All of this is encrypted. Anyone who has your pairing code or invite link can jo
 | EMQX and HiveMQ public relays | Pass on messages between the two browsers | Encrypted data and your IP address |
 | Google and Cloudflare STUN servers | Help the two computers connect directly | Your IP address |
 | KLIPY, only if you use GIFs | Finds and shows GIFs | Your searches, which include the movie title, and your IP address |
-| WhatsApp, only if you press **WhatsApp** | Sends the invite you chose to send | The invite, with your code |
+| WhatsApp, only if you press **WhatsApp** | Sends the invite you chose to send | The invite, with your code and the address of the page you are on |
 
 Your partner's computer can also see your IP address, because the call connects directly.
 
 ## What bubsparty does not do
 
 - It does not record, copy or stream the movie, or record calls.
-- It does not read other tabs. It works in the tab where you start or join a party. It also notices when a bubsparty invite link is opened, to fill in the code.
+- It does not read other tabs. It works in the tab where you start or join a party. It also notices when a bubsparty invite link is opened, to join your partner there. Opening the hearts menu looks up the address of the tab in front of you, to put it in the invite. It is sent nowhere unless you send the invite or start a party.
 - It does not sell data, or use it for ads, credit checks or anything else than watching together.
 
 The use of information received from Google APIs, and of all other user data, follows the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/), including the Limited Use requirements.

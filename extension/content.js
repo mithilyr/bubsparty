@@ -15,6 +15,7 @@
   let mode = '';          // see BubsCore.relate
   let settled = false;    // true once my video has caught up with the room
   let blocked = false;    // the browser refused autoplay
+  let quiet = false;      // playing without sound until the first click, because the browser wants one
   let attachedAt = 0;
   let mySeek = null;      // target of a seek we made ourselves
   let lastSeekAt = 0;
@@ -108,9 +109,30 @@
   }
   function nativePlay() {
     v.play()?.then(() => setBlocked(false), (err) => {
-      if (err?.name === 'NotAllowedError') { settled = false; setBlocked(true); }
+      if (err?.name !== 'NotAllowedError') return;
+      const el = v;
+      if (!el || el.muted) { settled = false; return setBlocked(true); }
+      // Browsers let a video start by itself only without sound. So start it, and add the sound on the first click.
+      el.muted = true;
+      el.play().then(() => { setBlocked(false); setQuiet(true); }, () => { el.muted = false; settled = false; setBlocked(true); });
     });
   }
+  function setQuiet(on) { if (quiet !== on) { quiet = on; post({ t: 'quiet', on }); } }
+  // The click that turns the sound on must not also pause the movie for both of you.
+  let swallow = 0;
+  function onPress(e) {
+    if (!e.isTrusted) return;
+    if (e.type === 'pointerdown' && quiet && v) {
+      v.muted = false; setQuiet(false);
+      const r = v.getBoundingClientRect(), onVideo = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+      if (onVideo && e.target?.popover !== 'manual') swallow = Date.now() + 1000;
+    }
+    if (Date.now() > swallow) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (e.type === 'click') swallow = 0;
+  }
+  const PRESS = ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'];
+  for (const n of PRESS) addEventListener(n, onPress, true);
   // Try the site's way first. If nothing happened shortly after, use the plain one.
   let fallback = 0;
   function press(playing) {
@@ -134,11 +156,12 @@
     const el = v, from = v.volume, to = quiet ? loud * 0.3 : loud;
     let step = 0;
     clearInterval(ramp);
+    // Many small steps: a few big ones can be heard as clicks.
     ramp = setInterval(() => {
       step++;
-      el.volume = setTo = from + (to - from) * (step / 6);
-      if (step === 6) { clearInterval(ramp); if (!quiet) loud = null; }
-    }, 40);
+      el.volume = setTo = from + (to - from) * (1 - Math.cos(Math.PI * step / 30)) / 2;
+      if (step === 30) { clearInterval(ramp); if (!quiet) loud = null; }
+    }, 16);
   }
   function unduck() { clearInterval(ramp); if (v && loud !== null) v.volume = setTo = loud; loud = null; }
   addEventListener('pagehide', unduck);
@@ -186,7 +209,7 @@
 
   function onEvent(e) {
     if (e.type === 'loadedmetadata') { reloaded = true; loadedAt = Date.now(); swapAt = pausedSeeks = 0; return unsettle(); }
-    if (e.type === 'volumechange') { if (loud !== null && Math.abs(v.volume - setTo) > 0.01) { clearInterval(ramp); loud = null; } return; } // you changed it, yours wins
+    if (e.type === 'volumechange') { if (quiet && !v.muted) setQuiet(false); if (loud !== null && Math.abs(v.volume - setTo) > 0.01) { clearInterval(ramp); loud = null; } return; } // you changed it, yours wins
     // Disney's clock trails a seek by a moment, so time is compared as well.
     const ours = e.type.startsWith('seek') && mySeek !== null
       && (Math.abs(pos() - mySeek) < 1.5 || (SITE === 'disney' && Date.now() - lastSeekAt < 1500));
@@ -256,7 +279,7 @@
       if (gap > 2 || (gap > 0.8 && sinceSeek > Math.min(15000, 3000 * (1 + driftSeeks)))) {
         setRate(room.rate);
         if (sinceSeek > 3000) driftSeeks++, seek(C.expected(room, Date.now()));
-      } else if (gap > 0.3) setRate(room.rate * (d > 0 ? 0.9 : 1.1)); // small enough to go unnoticed
+      } else if (gap > 0.3) setRate(room.rate * (1 - Math.sign(d) * (gap > 0.5 ? 0.1 : 0.05))); // small enough to go unnoticed
       else if (gap < 0.1) setRate(room.rate);
     }
     if (v.paused === room.paused && Math.abs(drift()) < 2) settled = true;
